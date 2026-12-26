@@ -1,22 +1,17 @@
 [gd_scene format=3]
 
-[ext_resource type="ArrayMesh" path="res://assets/meshes/troffer_housing.res" id="1_35kn0"]
-[ext_resource type="Material" path="res://materials/mat_troffer_lit.tres" id="2_2424u"]
-[ext_resource type="ArrayMesh" path="res://assets/meshes/troffer_diffuser.res" id="3_han4j"]
-[ext_resource type="Texture2D" path="res://assets/textures/troffer_area_tex.png" id="4_3n2n0"]
+[ext_resource type="PackedScene" path="res://assets/models/troffer_housing.glb" id="1_yv4pt"]
+[ext_resource type="PackedScene" path="res://assets/models/troffer_diffuser.glb" id="2_35kn0"]
+[ext_resource type="Texture2D" path="res://assets/textures/troffer_area_tex.png" id="3_2424u"]
 
-[node name="ModTrofferLit" type="Node3D" unique_id=410965287]
+[node name="ModTrofferLit" type="Node3D" unique_id=952841379]
 
-[node name="TrofferHousing" type="MeshInstance3D" parent="." unique_id=1110522619]
-mesh = ExtResource("1_35kn0")
+[node name="TrofferHousing" type="Node3D" parent="." unique_id=1742700611 instance=ExtResource("1_yv4pt")]
 
-[node name="PrismaticDiffuser" type="MeshInstance3D" parent="." unique_id=1147286232]
+[node name="PrismaticDiffuser" type="Node3D" parent="." unique_id=780889785 instance=ExtResource("2_35kn0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.016, 0)
-material_override = ExtResource("2_2424u")
-cast_shadow = 0
-mesh = ExtResource("3_han4j")
 
-[node name="FluorescentAreaLight" type="AreaLight3D" parent="." unique_id=1195770811]
+[node name="FluorescentAreaLight" type="AreaLight3D" parent="." unique_id=1104006112]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, -0.048, 0)
 light_color = Color(1, 0.97, 0.86, 1)
 light_energy = 5.2
@@ -34,9 +29,9 @@ distance_fade_length = 6.0
 area_range = 10.5
 area_attenuation = 1.38
 area_size = Vector2(0.54, 1.14)
-area_texture = ExtResource("4_3n2n0")
+area_texture = ExtResource("3_2424u")
 
-[node name="FluorescentBounceLight" type="OmniLight3D" parent="." unique_id=1295704290]
+[node name="FluorescentBounceLight" type="OmniLight3D" parent="." unique_id=2032807521]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.14, 0)
 light_color = Color(1, 0.958, 0.825, 1)
 light_energy = 0.88

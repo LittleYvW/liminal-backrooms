@@ -5,3 +5,7 @@
 # Python generator cache
 __pycache__/
 *.pyc
+
+# Blender backup files
+*.blend1
+*.blend2
