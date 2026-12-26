@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
+
+[ext_resource type="Shader" path="res://shaders/level0_carpet.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://assets/textures/carpet_albedo.png" id="2_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/carpet_normal.png" id="3_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/carpet_roughness.png" id="4_rgh"]
+[ext_resource type="Texture2D" path="res://assets/textures/carpet_ao.png" id="5_ao"]
+[ext_resource type="Texture2D" path="res://assets/textures/organic_mask.png" id="6_org"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_sh")
+shader_parameter/albedo_tex = ExtResource("2_alb")
+shader_parameter/normal_tex = ExtResource("3_nrm")
+shader_parameter/roughness_tex = ExtResource("4_rgh")
+shader_parameter/ao_tex = ExtResource("5_ao")
+shader_parameter/organic_mask_tex = ExtResource("6_org")
+shader_parameter/tile_meters = 1.2
+shader_parameter/albedo_tint = Color(0.95, 0.92, 0.84, 1)
+shader_parameter/normal_strength = 1.05
+shader_parameter/ao_strength = 0.8
+shader_parameter/damp_coverage = 0.48
+shader_parameter/damp_darken = 0.34
+shader_parameter/wet_roughness_min = 0.29
+shader_parameter/wet_roughness_max = 0.50
+shader_parameter/wear_variation = 0.15

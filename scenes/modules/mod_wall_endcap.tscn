@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/meshes/wall_endcap.res" id="1_sx2r3"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bhp5t"]
+size = Vector3(0.16, 2.8, 0.32)
+
+[node name="ModWallEndcap" type="Node3D" unique_id=1661936138]
+
+[node name="EndcapMesh" type="MeshInstance3D" parent="." unique_id=750625607]
+mesh = ExtResource("1_sx2r3")
+
+[node name="EndcapCollider" type="StaticBody3D" parent="." unique_id=1909464854]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="EndcapCollider" unique_id=590787848]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 1.4, 0)
+shape = SubResource("BoxShape3D_bhp5t")

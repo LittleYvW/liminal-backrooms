@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" load_steps=5 format=3]
+
+[ext_resource type="Shader" path="res://shaders/level0_troffer_diffuser.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://assets/textures/troffer_area_tex.png" id="2_lum"]
+[ext_resource type="Texture2D" path="res://assets/textures/troffer_prism_normal.png" id="3_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/troffer_prism_roughness.png" id="4_rgh"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_sh")
+shader_parameter/area_lum_tex = ExtResource("2_lum")
+shader_parameter/prism_normal_tex = ExtResource("3_nrm")
+shader_parameter/prism_rough_tex = ExtResource("4_rgh")
+shader_parameter/is_lit = false
+shader_parameter/lit_tint = Color(1, 0.965, 0.84, 1)
+shader_parameter/emission_strength = 0.0
+shader_parameter/prism_tiling = Vector2(3, 6)

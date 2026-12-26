@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/meshes/ceiling_tbar_centered_240.res" id="1_ijaf4"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/ceiling_plenum_240.res" id="2_pljim"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/ceiling_tile_60x120.res" id="3_tpf5e"]
+[ext_resource type="PackedScene" path="res://scenes/modules/mod_troffer_unlit.tscn" id="4_hnqc2"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/ceiling_tile_60x60.res" id="5_175pf"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7sddj"]
+size = Vector3(2.4, 0.32, 2.4)
+
+[node name="ModCeilingUnlit240" type="Node3D" unique_id=11727880]
+
+[node name="TBarGrid" type="MeshInstance3D" parent="." unique_id=312951354]
+cast_shadow = 0
+mesh = ExtResource("1_ijaf4")
+
+[node name="AirtightPlenum" type="MeshInstance3D" parent="." unique_id=159400819]
+mesh = ExtResource("2_pljim")
+
+[node name="Tile_0_0" type="MeshInstance3D" parent="." unique_id=1487490946]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.014, -0.6)
+mesh = ExtResource("3_tpf5e")
+
+[node name="Tile_0_1" type="MeshInstance3D" parent="." unique_id=1181592281]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.014, 0.6)
+mesh = ExtResource("3_tpf5e")
+
+[node name="Troffer" type="Node3D" parent="." unique_id=881781171 instance=ExtResource("4_hnqc2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.004, 0)
+
+[node name="TileHalf_0" type="MeshInstance3D" parent="." unique_id=19335000]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.014, -0.9)
+mesh = ExtResource("5_175pf")
+
+[node name="TileHalf_1" type="MeshInstance3D" parent="." unique_id=1192158239]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.014, 0.9)
+mesh = ExtResource("5_175pf")
+
+[node name="Tile_2_0" type="MeshInstance3D" parent="." unique_id=1071423675]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.014, -0.6)
+mesh = ExtResource("3_tpf5e")
+
+[node name="Tile_2_1" type="MeshInstance3D" parent="." unique_id=1509324350]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.014, 0.6)
+mesh = ExtResource("3_tpf5e")
+
+[node name="Tile_3_0" type="MeshInstance3D" parent="." unique_id=1991547052]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.014, -0.6)
+mesh = ExtResource("3_tpf5e")
+
+[node name="Tile_3_1" type="MeshInstance3D" parent="." unique_id=881402520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.014, 0.6)
+mesh = ExtResource("3_tpf5e")
+
+[node name="CeilingCollider" type="StaticBody3D" parent="." unique_id=956531092]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CeilingCollider" unique_id=420253062]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
+shape = SubResource("BoxShape3D_7sddj")

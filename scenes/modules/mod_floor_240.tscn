@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/meshes/floor_240.res" id="1_8ps8o"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7tn82"]
+size = Vector3(2.4, 0.32, 2.4)
+
+[node name="ModFloor240" type="Node3D" unique_id=264564698]
+
+[node name="FloorMesh" type="MeshInstance3D" parent="." unique_id=1163905278]
+mesh = ExtResource("1_8ps8o")
+
+[node name="FloorCollider" type="StaticBody3D" parent="." unique_id=311113211]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FloorCollider" unique_id=705362943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
+shape = SubResource("BoxShape3D_7tn82")

@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/meshes/wall_240.res" id="1_ga6kj"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/wall_outlet.res" id="2_3vkda"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_kgfsm"]
+size = Vector3(2.4, 2.8, 0.32)
+
+[node name="ModWall240Outlet" type="Node3D" unique_id=2012339593]
+
+[node name="WallMesh" type="MeshInstance3D" parent="." unique_id=840632790]
+mesh = ExtResource("1_ga6kj")
+
+[node name="OutletMesh" type="MeshInstance3D" parent="." unique_id=771691341]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.36, 0.16)
+mesh = ExtResource("2_3vkda")
+
+[node name="WallCollider" type="StaticBody3D" parent="." unique_id=2083662935]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallCollider" unique_id=31632582]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+shape = SubResource("BoxShape3D_kgfsm")

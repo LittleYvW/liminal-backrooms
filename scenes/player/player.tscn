@@ -1,0 +1,32 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_ctrl"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.3
+height = 1.72
+
+[sub_resource type="CameraAttributesPractical" id="CameraAttributesPractical_cinematic"]
+exposure_multiplier = 1.0
+dof_blur_far_enabled = true
+dof_blur_far_distance = 15.0
+dof_blur_far_transition = 12.0
+dof_blur_amount = 0.018
+
+[node name="Player" type="CharacterBody3D"]
+floor_max_angle = 0.785398
+script = ExtResource("1_ctrl")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="CameraPivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot"]
+attributes = SubResource("CameraAttributesPractical_cinematic")
+current = true
+fov = 66.0
+near = 0.04
+far = 80.0
