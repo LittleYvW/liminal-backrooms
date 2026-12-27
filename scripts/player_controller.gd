@@ -1,10 +1,10 @@
 extends CharacterBody3D
 
 ## Ultra-minimalist photorealistic first-person walkthrough controller.
-## Controls: WASD move, Mouse look, Shift slow stroll, ESC release mouse / Click capture.
+## Controls: WASD move, Mouse look, Shift brisk walk, ESC release mouse / Click capture.
 
-@export var walk_speed: float = 2.25
-@export var slow_speed: float = 1.25
+@export var walk_speed: float = 1.25
+@export var fast_speed: float = 2.25
 @export var accel: float = 7.5
 @export var decel: float = 9.0
 @export var mouse_sensitivity: float = 0.0018
@@ -62,10 +62,10 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 9.8 * delta
 
-	# Horizontal planar movement
+	# Horizontal planar movement (calm stroll by default, hold Shift for brisk walk)
 	var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var wish_dir := (transform.basis * Vector3(input_vec.x, 0.0, input_vec.y)).normalized()
-	var target_speed := slow_speed if Input.is_action_pressed("walk_slow") else walk_speed
+	var target_speed := fast_speed if Input.is_action_pressed("walk_fast") else walk_speed
 	var target_vel := wish_dir * target_speed
 
 	var rate := accel if wish_dir.length_squared() > 0.001 else decel
@@ -78,7 +78,7 @@ func _physics_process(delta: float) -> void:
 	# Organic breathing + stride-synced subtle figure-8 headbob + gentle strafe roll
 	_breath_time += delta
 	var horiz_speed := Vector2(velocity.x, velocity.z).length()
-	var move_ratio := clampf(horiz_speed / walk_speed, 0.0, 1.0)
+	var move_ratio := clampf(horiz_speed / fast_speed, 0.0, 1.0)
 	if horiz_speed > 0.08:
 		_bob_phase += delta * bob_freq * lerpf(0.65, 1.0, move_ratio) * TAU
 
