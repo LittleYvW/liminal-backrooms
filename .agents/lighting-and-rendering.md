@@ -15,7 +15,7 @@
     - `atlas_quadrant_3_subdiv = 4`（64 槽 @ `512×512`）
   - 总计 **148 个高精阴影槽**（远超默认 88 槽）。配合分楼层灯光裁剪将视锥相交阴影灯稳定压在 **`50–76` 盏**（`< 52%` 图集占用），杜绝阴影槽溢出导致的无阴影穿墙漏光与旋转/抬头阴影跳变。
 - **D3D12 描述符堆与 Jolt 物理上限铁律（防止远距探索黑屏与穿墙）**：
-  - `rendering/rendering_device/d3d12/max_resource_descriptors = 262144`（默认 `65536` 在多区块流式加载+148 槽阴影下会耗尽 `RESOURCES` 描述符堆，导致 Forward+ 跳过 `set (1)` 绑定并在特定视角瞬间黑屏）。
+  - `rendering/rendering_device/d3d12/max_resource_descriptors = 524288`。在 Godot 4.8 的 D3D12 实机测试中，连续跨区块并转动视角可耗尽原先的 `262144` 个资源描述符。此时 Forward+ 无法绑定 `set (1)`，部分视角会整帧变黑。阴影图集仍为 148 槽。
   - `physics/jolt_physics_3d/limits/max_bodies = 32768`（默认 `10240` 在多区块密集隔断中会逼近上限导致新墙体丢失物理碰撞）。
 
 ---

@@ -50,10 +50,16 @@ godot --path .
 | 症状 | 首选排查点 |
 | :--- | :--- |
 | 抬头或转一圈阴影才出现 / 暗室突然变平亮 | 检查 `project.godot` 148 槽阴影图集配置、视锥相交阴影灯数是否超上限、`level0_world.gd` 是否关闭了隐藏 `fy ± 1` 楼层灯光、以及 `distance_fade_shadow >= distance_fade_begin` |
-| 移动视角到某些角度瞬间全屏黑屏 | 检查控制台是否出现 D3D12 `RESOURCES` 描述符堆溢出（`max_resource_descriptors` 须 `≥ 262144`），以及自定义 Shader 中是否存在 `pow(<=0, y)` 引发的 NaN |
+| 移动视角到某些角度瞬间全屏黑屏 | 检查控制台是否先报 D3D12 `RESOURCES descriptor heap` 耗尽、再报 `set (1)` 未绑定。核对 `max_resource_descriptors=524288` 并重启游戏进程。若无此报错，检查自定义 Shader 中的 `pow(<=0, y)` 和 NaN |
 | 低头俯看墙脚阴影消失、抬头才变黑 | 确认 OG 墙体/端头/转角/柱预制件均已挂接 `FloorContactAO`（`blend_mul + fog_disabled`），且 `SSAO` 未拉到过高值 |
 | 远端灯盘亮白但下方走廊全黑 | 检查是否出现未错位的超长直通道（`_get_border_*_solid` 奇偶互斥）或 `AreaLight3D` `distance_fade_begin` 小于最大直线视距 |
 | 深入迷宫后新墙体穿模 | 检查控制台 Jolt `max_bodies` 是否触发上限（须 `≥ 32768`）及 `ACTIVE_RADIUS_ADJ_FLOOR` 是否过大 |
+
+### Windows D3D12 黑屏回归
+
+`godot --path . --resolution 640x360 --script res://tests/level0_streaming.gd`
+
+用真实显卡连续跨越 96 个区块并旋转视角，逐帧检查 1,152 帧。出现引擎错误、空图像或整帧纯黑时返回 1。无 D3D12 设备或使用 `--headless` 时返回 2。此测试会直接移动相机，碰撞和步行体验仍需在漫游中检查。
 
 ---
 
