@@ -19,6 +19,11 @@ extends CharacterBody3D
 @export var breath_amp: float = 0.0022
 @export var strafe_roll_deg: float = 0.45
 
+@export_group("Opening Photograph")
+@export var opening_fov: float = 0.0
+@export var opening_pitch_deg: float = 0.0
+@export var opening_roll_deg: float = 0.0
+
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/Camera3D
 
@@ -29,9 +34,21 @@ var _current_pitch: float = 0.0
 var _bob_phase: float = 0.0
 var _breath_time: float = 0.0
 var _current_roll: float = 0.0
+var _walk_fov: float
+var _opening_yaw: float
+var _opening_origin: Vector3
+var _opening_weight := 0.0
 
 
 func _ready() -> void:
+	if opening_fov > 0.0:
+		_walk_fov = camera.fov
+		_opening_origin = global_position
+		_opening_yaw = rotation.y
+		_opening_weight = 1.0
+		camera_pivot.rotation_degrees.x = opening_pitch_deg
+		camera.rotation_degrees.z = opening_roll_deg
+		camera.fov = opening_fov
 	_target_yaw = rotation.y
 	_current_yaw = rotation.y
 	_target_pitch = camera_pivot.rotation.x
@@ -77,6 +94,17 @@ func _physics_process(delta: float) -> void:
 	velocity.z = lerpf(velocity.z, target_vel.z, blend)
 
 	move_and_slide()
+
+	# Keep the initial shot stable while idle. Ease out once, in proportion to
+	# actual travel or look input, without steering the player's aim.
+	if _opening_weight > 0.0:
+		var travel := global_position.distance_to(_opening_origin) / 2.4
+		var look := Vector2(_current_yaw - _opening_yaw, _current_pitch - deg_to_rad(opening_pitch_deg))
+		var progress := maxf(travel, look.length() / deg_to_rad(40.0))
+		var target_weight := 1.0 - smoothstep(0.0, 1.0, progress)
+		_opening_weight = move_toward(_opening_weight, minf(_opening_weight, target_weight), delta * 1.5)
+		camera.fov = lerpf(_walk_fov, opening_fov, _opening_weight)
+		camera.rotation_degrees.z = opening_roll_deg * _opening_weight
 
 	# Organic breathing + stride-synced subtle figure-8 headbob + gentle strafe roll
 	_breath_time += delta

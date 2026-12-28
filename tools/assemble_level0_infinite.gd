@@ -125,6 +125,7 @@ func _init() -> void:
 	# 3. RESTRAINED SUSPENDED DUST MOTES (7mm quad + billboard_keep_scale)
 	# ------------------------------------------------------------------
 	var dust := _create_subtle_dust_particles()
+	dust.position = world_script.OG_START + Vector3.UP * 1.50
 	root.add_child(dust)
 
 	# ------------------------------------------------------------------
@@ -132,13 +133,13 @@ func _init() -> void:
 	# ------------------------------------------------------------------
 	var player: Node3D = scn_player.instantiate()
 	player.name = "Player"
-	# Framed directly in front of the iconic doorway:
-	# - Foreground-left dotted wall + tan bumper rail (z=9.60, x=0..2.56)
-	# - Foreground-right arrow wall + ivory outlet (z=9.60, x=4.64..9.60)
-	# - Midground dropped pinstripe retail divider (z=4.80, x=2.40..4.96)
-	# - Retreating row of 4 crosswise fluorescent troffers + upper-right HVAC vent!
-	player.position = Vector3(3.32, 0.0, 11.72)
-	player.rotation_degrees = Vector3(0.0, -9.5, 0.0)
+	# Fit the 640x480 OGLevel0.jpg jambs and four light centers at 1.62 m eye height.
+	# KEEP_HEIGHT lets widescreen extend the photograph on either side.
+	player.position = world_script.OG_START
+	player.rotation_degrees.y = 6.8
+	player.set("opening_fov", 44.0)
+	player.set("opening_pitch_deg", -9.65)
+	player.set("opening_roll_deg", 3.37)
 	root.add_child(player)
 
 	# ------------------------------------------------------------------
@@ -164,7 +165,6 @@ func _init() -> void:
 func _create_subtle_dust_particles() -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.name = "AtmosphericDustMotes"
-	p.position = Vector3(3.30, 1.50, 10.50)
 	p.amount = 240
 	p.lifetime = 14.0
 	p.preprocess = 10.0

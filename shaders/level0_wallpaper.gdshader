@@ -17,6 +17,10 @@ uniform float story_height : hint_range(2.5, 6.0) = 3.60;
 uniform bool use_story_modulo = false;
 uniform bool has_baseboard = true;
 
+// Zero keeps the kit UVs. Cut-to-length runs specify the print width in metres.
+instance uniform float paper_width_m = 0.0;
+instance uniform float print_contrast = 1.0;
+
 group_uniforms world_weathering;
 uniform float macro_variation_strength : hint_range(0.0, 0.4) = 0.14;
 uniform float floor_damp_height : hint_range(0.1, 1.2) = 0.48;
@@ -68,10 +72,16 @@ float fbm3d(vec3 p) {
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (paper_width_m > 0.0) {
+		// On an axis-aligned wall only one horizontal coordinate changes.
+		UV = vec2((v_world_pos.x + v_world_pos.z) / paper_width_m, -v_world_pos.y / 1.2);
+	}
 }
 
 void fragment() {
-	vec3 base_albedo = texture(albedo_tex, UV).rgb * albedo_tint;
+	vec3 print_color = texture(albedo_tex, UV).rgb;
+	// Preserve the yellow stock while bringing out the fine printed lines.
+	vec3 base_albedo = mix(vec3(0.47, 0.40, 0.17), print_color, print_contrast) * albedo_tint;
 	float base_rough = texture(roughness_tex, UV).r * roughness_scale;
 	float base_ao = mix(1.0, texture(ao_tex, UV).r, ao_strength);
 

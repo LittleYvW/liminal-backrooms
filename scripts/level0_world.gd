@@ -3,7 +3,7 @@ extends Node3D
 ## Infinite 3D Multi-Floor Streaming Backrooms Level 0 ("Threshold") Generator.
 ##
 ## Features:
-## - Faithful OGLevel0.jpg hero vista at Spawn Chunk (0, 0, 0), seamlessly connected to infinite maze
+## - OGLevel0.jpg sightline through the entrance and the bay immediately north of it
 ## - 3D multi-story chunk streaming (CELL=2.40m, CHUNK=6x6=14.40m, FLOOR_H=3.60m)
 ## - Macro spatial grammar: ~55% OG segmented retail bays, ~30% offset corridors, ~15% cramped chambers,
 ##   plus sparse 2-story carpeted commercial switchback stairwells (parity-guaranteed zero collisions)
@@ -19,6 +19,9 @@ const H := 2.80
 const FLOOR_H := 3.60
 const CHUNK_CELLS := 6
 const CHUNK_SIZE := CELL * CHUNK_CELLS # 14.40m
+const OG_START := Vector3(8.65, 0.0, 13.86)
+const OG_BACK_BAY := Vector3i(0, 0, -1)
+const OG_TROFFER := preload("res://scenes/modules/mod_troffer_og_lit.tscn")
 
 # Streaming radii: full 7x7 on active floor (50m radius), 3x3 (43m) preloaded ring on adjacent floors fy +/- 1
 const ACTIVE_RADIUS_SAME_FLOOR := 3
@@ -298,7 +301,7 @@ func _register_and_cull_chunk_lights(cc: Vector3i, chunk_node: Node3D) -> void:
 		_collect_lights_recursive(stair_node, stair_lights, null)
 	_chunk_lights[cc] = {"floor": floor_lights, "stair": stair_lights}
 
-	var p_pos := _player.global_position if _player != null else Vector3(3.32, 0.0, 11.72)
+	var p_pos := _player.global_position if _player != null else OG_START
 	var pfy := _get_player_chunk().y
 	_apply_chunk_light_cull(cc, p_pos, pfy)
 
@@ -338,7 +341,7 @@ func _apply_chunk_light_cull(cc: Vector3i, player_pos: Vector3, player_fy: int) 
 
 
 func _update_all_chunk_lights(player_chunk: Vector3i) -> void:
-	var p_pos := _player.global_position if _player != null else Vector3(3.32, 0.0, 11.72)
+	var p_pos := _player.global_position if _player != null else OG_START
 	_last_light_cull_pos = p_pos
 	var pfy := player_chunk.y
 	for key in _chunk_lights.keys():
@@ -366,8 +369,8 @@ func _try_peripheral_shift(player_chunk: Vector3i) -> void:
 			continue
 		if cc.y != player_chunk.y:
 			continue
-		# Protect spawn chunk while player is still nearby
-		if cc == Vector3i.ZERO and (absi(player_chunk.x) <= 2 and absi(player_chunk.z) <= 2):
+		# Keep both halves of the photographed room intact on return visits.
+		if cc == Vector3i.ZERO or cc == OG_BACK_BAY:
 			continue
 		# Never shift current chunk or immediate 8 neighbors (minimum >= 2 chunks away)
 		var cheb := maxi(absi(cc.x - player_chunk.x), absi(cc.z - player_chunk.z))
@@ -456,13 +459,9 @@ func _has_stair_from_below(cx: int, fy: int, cz: int) -> bool:
 ## Returns Array[bool] of length 6 where true = SOLID wall, false = OPEN doorway/passage.
 ## Deterministic from edge coords only -> adjacent chunks ALWAYS match even after Peripheral Shift!
 func _get_border_h_solid(cx: int, fy: int, cz: int) -> Array[bool]:
-	# Exact openings around OGLevel0 hero spawn chunk (0, 0, 0)
+	# The low divider occupies columns 1 and 2. Both passages use even-border lanes.
 	if fy == 0 and cx == 0 and cz == 0:
-		# North edge of OG spawn: back pale-yellow wall at lx=1,2,3; open corridors at lx=0,4,5
-		return [false, true, true, true, false, false]
-	if fy == 0 and cx == 0 and cz == 1:
-		# South edge of OG spawn: open passages behind player at lx=1,2,4
-		return [true, false, false, true, false, true]
+		return [false, true, true, false, true, true]
 
 	var solid: Array[bool] = [true, true, true, true, true, true]
 	# Strictly disjoint portal columns by parity of cz:
@@ -484,13 +483,6 @@ func _get_border_h_solid(cx: int, fy: int, cz: int) -> Array[bool]:
 
 ## Shared West border openings of chunk (cx, fy, cz) — also East border of (cx - 1, fy, cz).
 func _get_border_v_solid(cx: int, fy: int, cz: int) -> Array[bool]:
-	if fy == 0 and cx == 0 and cz == 0:
-		# West edge of OG spawn: open passages at lz=0,1,4,5
-		return [false, false, true, true, false, false]
-	if fy == 0 and cx == 1 and cz == 0:
-		# East edge of OG spawn: open at lz=1,2 and lz=5 (lz=4 walled to break straight East tunnel!)
-		return [true, false, false, true, true, false]
-
 	var solid: Array[bool] = [true, true, true, true, true, true]
 	# Strictly disjoint portal rows by parity of cx:
 	#   even cx -> subsets of {0, 1, 3}
@@ -522,7 +514,7 @@ func _build_chunk_now(cc: Vector3i) -> void:
 	_chunks_root.add_child(chunk_node)
 	_loaded_chunks[cc] = chunk_node
 
-	if cc == Vector3i.ZERO and int(_chunk_epochs.get(cc, 0)) == 0:
+	if cc == Vector3i.ZERO or cc == OG_BACK_BAY:
 		_populate_og_spawn_chunk(chunk_node, cc)
 	else:
 		_populate_procedural_chunk(chunk_node, cc)
@@ -541,94 +533,156 @@ func _make_edge_grid(w: int, h: int, fill_val: int) -> Array:
 
 
 func _populate_og_spawn_chunk(root: Node3D, cc: Vector3i) -> void:
-	## Faithful architectural homage to OGLevel0.jpg at Chunk (0, 0, 0)!
-	## Player spawns at (3.30, 0.0, 12.15), yaw = -9 deg looking North through the iconic doorway:
-	## - Foreground-left wall (z=9.60, x=0..2.40): DOTS wallpaper + tan bumper rail (no baseboard)
-	## - Foreground-right wall (z=9.60, x=4.80..9.60): ARROW wallpaper + ivory outlet + bumper rail
-	## - Midground-left wall (x=2.40, z=4.80..7.20): PLAIN pale wall + pale baseboard + recessed column
-	## - Midground retail divider (z=4.80, x=2.40..4.80): DROPPED (2.56m) STRIPES wallpaper + bumper rail
-	## - Far back wall (z=0.0, x=2.40..9.60): PLAIN pale wall + pale baseboard + bumper rail
-	## - Retreating row of 4 crosswise fluorescent troffers down lx=1 (lz=3,2,1,0) + HVAC vent at (2,3)!
+	# OGLevel0.jpg (https://backrooms-wiki.wikidot.com/level-0). The camera sees
+	# through the opening at z=10.44, past the divider at z=0 to the wall at z=-7.2.
 	var h_style := _make_edge_grid(CHUNK_CELLS, CHUNK_CELLS + 1, WallStyle.NONE)
-	var h_pat := _make_edge_grid(CHUNK_CELLS, CHUNK_CELLS + 1, WallPattern.ARROW)
+	var h_pat := _make_edge_grid(CHUNK_CELLS, CHUNK_CELLS + 1, WallPattern.PLAIN)
 	var h_out := _make_edge_grid(CHUNK_CELLS, CHUNK_CELLS + 1, 0)
 	var v_style := _make_edge_grid(CHUNK_CELLS + 1, CHUNK_CELLS, WallStyle.NONE)
 	var v_pat := _make_edge_grid(CHUNK_CELLS + 1, CHUNK_CELLS, WallPattern.PLAIN)
 	var v_out := _make_edge_grid(CHUNK_CELLS + 1, CHUNK_CELLS, 0)
 
-	# Shared outer border masks (exact agreement with neighbors!)
-	var north_s := _get_border_h_solid(cc.x, cc.y, cc.z)
-	var south_s := _get_border_h_solid(cc.x, cc.y, cc.z + 1)
-	var west_s := _get_border_v_solid(cc.x, cc.y, cc.z)
-	var east_s := _get_border_v_solid(cc.x + 1, cc.y, cc.z)
-
+	# As in procedural chunks, only the north and west edges belong to us.
+	var north := _get_border_h_solid(cc.x, cc.y, cc.z)
+	var west := _get_border_v_solid(cc.x, cc.y, cc.z)
 	for i in range(CHUNK_CELLS):
-		if north_s[i]:
+		if north[i]:
 			h_style[i][0] = WallStyle.CORRIDOR
-			h_pat[i][0] = WallPattern.PLAIN
-		if south_s[i]:
-			h_style[i][CHUNK_CELLS] = WallStyle.CORRIDOR
-			h_pat[i][CHUNK_CELLS] = WallPattern.DOTS if i < 3 else WallPattern.ARROW
-		if west_s[i]:
+		if west[i]:
 			v_style[0][i] = WallStyle.CORRIDOR
-			v_pat[0][i] = WallPattern.PLAIN
-		if east_s[i]:
-			v_style[CHUNK_CELLS][i] = WallStyle.CORRIDOR
-			v_pat[CHUNK_CELLS][i] = WallPattern.ARROW
 
-	# Foreground-left dotted wall (z = 9.60, lx = 0)
-	h_style[0][4] = WallStyle.BUMPER
-	h_pat[0][4] = WallPattern.DOTS
-
-	# Foreground-right iconic arrow wall (exact OGLevel0.jpg: NO bumper rail, lone ivory outlet straight on arrow paper!)
-	h_style[2][4] = WallStyle.CLEAN
-	h_pat[2][4] = WallPattern.ARROW
-	h_out[2][4] = 1
-	h_style[3][4] = WallStyle.CLEAN
-	h_pat[3][4] = WallPattern.ARROW
-
-	# Midground left recessed wall along x = 2.40 (lz = 2 -> z = 4.80..7.20)
-	v_style[1][2] = WallStyle.CORRIDOR
-	v_pat[1][2] = WallPattern.PLAIN
-	# Recessed alcove framing left of doorway (behind pillar)
-	h_style[0][2] = WallStyle.CORRIDOR
-	h_pat[0][2] = WallPattern.PLAIN
-
-	# Midground iconic slightly-dropped pinstripe divider wall (z = 4.80, lx = 1)
-	h_style[1][2] = WallStyle.DROPPED
-	h_pat[1][2] = WallPattern.STRIPES
-
-	# Subtle East-wing secondary offset partition (breaks long right-side sightline naturally!)
-	v_style[4][1] = WallStyle.BUMPER
-	v_pat[4][1] = WallPattern.ARROW
-	v_style[4][2] = WallStyle.BUMPER
-	v_pat[4][2] = WallPattern.ARROW
-
-	# Recessed square pillar just past the left doorway edge (exact OGLevel0.jpg left corner shadow!)
-	var pil := _scn_pillar_og.instantiate() as Node3D
-	pil.position = Vector3(2.16, 0.0, 7.44)
-	_apply_wallpaper_override(pil, WallPattern.PLAIN, false)
-	root.add_child(pil)
-
-	# Ceiling layout: authentic OGLevel0 exposure hierarchy!
-	# - 4 retreating crosswise fluorescent troffers down the main hall (lz=3,2,1,0)
-	# - Entry bay behind player has a lit troffer farther back at (2, 5) so the vertical foreground
-	#   arrow & dotted walls stay clearly readable while hallway lights cast crisp diagonal shadows across doorway carpet!
 	var ceil_modes := {}
-	var ceil_rots := {}
-	for lz in range(4):
-		ceil_modes[Vector2i(1, lz)] = "lit"
-		ceil_rots[Vector2i(1, lz)] = 90.0
-	ceil_modes[Vector2i(2, 5)] = "lit"
-	ceil_rots[Vector2i(2, 5)] = 90.0
-	ceil_modes[Vector2i(2, 2)] = "vent"
-	ceil_modes[Vector2i(3, 1)] = "lit"
-	ceil_rots[Vector2i(3, 1)] = 90.0
-	ceil_modes[Vector2i(4, 3)] = "unlit"
-	ceil_modes[Vector2i(0, 4)] = "sag"
+	var fitted_bays: Dictionary[Vector2i, Node3D] = {}
+	if cc == Vector3i.ZERO:
+		# Two free-standing partitions. Leave room to walk around either outside end.
+		_og_wall(root, Vector2(1.82, 10.46), Vector2(6.94, 10.46), WallStyle.BUMPER, WallPattern.DOTS)
+		_og_wall(root, Vector2(8.66, 10.44), Vector2(12.58, 10.44), WallStyle.CLEAN, WallPattern.ARROW, true, true, 0.55)
 
-	var skip_cells := {}
-	_instantiate_chunk_geometry(root, cc, h_style, h_pat, h_out, v_style, v_pat, v_out, skip_cells, ceil_modes, ceil_rots, false)
+		# Replace the two solid bays with a full-height return and a low retail
+		# divider. The shared passage remains on the right, in column 3.
+		h_style[1][0] = WallStyle.NONE
+		h_style[2][0] = WallStyle.NONE
+		const RETURN_X := 3.55
+		const JOINT := Vector2(RETURN_X + 0.16, 0)
+		_og_wall(root, Vector2(2.24, 0), JOINT, WallStyle.CORRIDOR, WallPattern.PLAIN, true, false)
+		_og_wall(root, Vector2(RETURN_X, 0.16), Vector2(RETURN_X, 3.30), WallStyle.CORRIDOR, WallPattern.PLAIN, false)
+		_og_wall(root, JOINT, Vector2(3 * CELL, 0), WallStyle.DROPPED, WallPattern.STRIPES, false)
+		for z in [1, 2]:
+			v_style[5][z] = WallStyle.BUMPER
+			v_pat[5][z] = WallPattern.ARROW
+
+		# Row at x=6.60 m. The off-axis light behind the opening picks up both jambs.
+		fitted_bays[Vector2i(2, 2)] = _og_ceiling(21.0, ^"Tile_1_1")
+		fitted_bays[Vector2i(2, 1)] = _og_ceiling(10.5, ^"Tile_2_1")
+		fitted_bays[Vector2i(2, 0)] = _og_ceiling(2.5, ^"Tile_2_1")
+		fitted_bays[Vector2i(3, 5)] = _og_ceiling(18.0)
+		ceil_modes[Vector2i(3, 2)] = "vent"
+		ceil_modes[Vector2i(0, 3)] = "aged"
+		ceil_modes[Vector2i(4, 1)] = "lit"
+	else:
+		# The back wall has a passage at each end. Keep the sightline through
+		# the right-hand gap clear of random pillars, outlets and stairwells.
+		for x in range(1, 5):
+			h_style[x][3] = WallStyle.CORRIDOR
+		v_style[2][1] = WallStyle.BUMPER
+		v_pat[2][1] = WallPattern.DOTS
+		# The fourth diffuser clears the divider. Two recessed fixtures light
+		# the back wall from outside the opening's sightline.
+		fitted_bays[Vector2i(2, 4)] = _og_ceiling(13.0, ^"Tile_0_1")
+		fitted_bays[Vector2i(2, 3)] = _og_ceiling(14.0)
+		fitted_bays[Vector2i(4, 4)] = _og_ceiling(20.0)
+		ceil_modes[Vector2i(1, 1)] = "lit"
+		ceil_modes[Vector2i(4, 1)] = "aged"
+		ceil_modes[Vector2i(0, 4)] = "lit"
+		ceil_modes[Vector2i(5, 4)] = "lit"
+
+	_instantiate_chunk_geometry(root, cc, h_style, h_pat, h_out, v_style, v_pat, v_out,
+			{}, ceil_modes, {}, false, fitted_bays)
+
+
+# Replace one full 60x120 tile for the transverse row. The original grid,
+# plenum, light pair, shadows, distance fades and chunk culling stay intact.
+func _og_ceiling(energy: float, slot := NodePath()) -> Node3D:
+	var bay: Node3D
+	if slot.is_empty():
+		bay = _scn_ceil_lit.instantiate()
+	else:
+		bay = _scn_ceil_plain.instantiate()
+		bay.rotation_degrees.y = 90.0
+		var tile := bay.get_node(slot) as Node3D
+		var fixture := OG_TROFFER.instantiate() as Node3D
+		fixture.name = "Troffer"
+		fixture.position = Vector3(tile.position.x, 0.002, tile.position.z)
+		tile.free()
+		bay.add_child(fixture)
+
+	# Match the cooler light on the photographed walls locally, without
+	# changing ambient light, exposure or the random fixtures elsewhere.
+	var area := bay.get_node("Troffer/FluorescentAreaLight") as AreaLight3D
+	var bounce := bay.get_node("Troffer/FluorescentBounceLight") as OmniLight3D
+	area.light_energy = energy
+	area.light_color = Color(0.90, 0.995, 0.94)
+	area.light_volumetric_fog_energy = 0.18
+	bounce.light_energy = 0.95 if slot.is_empty() else minf(0.68, energy * 0.09)
+	var diffuser := _find_first_mesh_instance(bay.get_node("Troffer/PrismaticDiffuser"))
+	diffuser.set_instance_shader_parameter("inst_flicker", 0.64)
+	return bay
+
+
+# The photographed partitions stop between structural grid lines. Use the kit's
+# chamfered caps at exposed ends and trim only the length of the last panel.
+func _og_wall(root: Node3D, start: Vector2, finish: Vector2, style: int, pat: int,
+		cap_start := true, cap_end := true, outlet_offset := -1.0) -> void:
+	const CAP := 0.16
+	var run := Node3D.new()
+	run.position = Vector3(start.x, 0, start.y)
+	run.rotation.y = -(finish - start).angle()
+	root.add_child(run)
+
+	var length := start.distance_to(finish)
+	var cursor := 0.0
+	if cap_start:
+		var first := _spawn_endcap(style, pat)
+		first.position.x = CAP
+		first.rotation.y = PI
+		run.add_child(first)
+		cursor = CAP
+	if cap_end:
+		length -= CAP
+		var last := _spawn_endcap(style, pat)
+		last.position.x = length
+		run.add_child(last)
+
+	while length - cursor > 0.001:
+		var width := minf(CELL, length - cursor)
+		var outlet := outlet_offset >= cursor and outlet_offset < cursor + width
+		var panel := _spawn_wall_segment(style, pat, outlet)
+		panel.position.x = cursor + width * 0.5
+		if outlet:
+			panel.get_node("OutletModel").position.x = outlet_offset - panel.position.x
+		if width < CELL - 0.001:
+			panel.get_node("WallModel").scale.x = width / CELL
+			panel.get_node("FloorContactAO").scale.x = width / CELL
+			# Jolt bodies stay unscaled. The PackedScene's shared shape must remain 2.4 m.
+			var collider := panel.get_node("WallCollider/CollisionShape3D") as CollisionShape3D
+			var box := collider.shape.duplicate() as BoxShape3D
+			box.size.x = width
+			collider.shape = box
+		run.add_child(panel)
+		cursor += width
+
+	# Keep the print continuous over cut panels and their separate end caps.
+	var paper_width := 1.2
+	if pat == WallPattern.ARROW:
+		paper_width = 0.80
+	elif pat == WallPattern.STRIPES:
+		paper_width = 2.1
+	for model in run.find_children("*Model", "Node3D", true, false):
+		if model.name == &"WallModel" or model.name == &"EndcapModel":
+			var surface := _find_first_mesh_instance(model)
+			surface.set_instance_shader_parameter("paper_width_m", paper_width)
+			if pat == WallPattern.ARROW or pat == WallPattern.STRIPES:
+				surface.set_instance_shader_parameter("print_contrast", 1.9)
 
 
 func _populate_procedural_chunk(root: Node3D, cc: Vector3i) -> void:
@@ -984,7 +1038,7 @@ func _instantiate_chunk_geometry(
 	h_style: Array, h_pat: Array, h_out: Array,
 	v_style: Array, v_pat: Array, v_out: Array,
 	skip_cells: Dictionary, ceil_modes: Dictionary, ceil_rots: Dictionary,
-	allow_flicker_roll: bool
+	allow_flicker_roll: bool, fitted_bays: Dictionary = {}
 ) -> void:
 	# 1. Floors & Ceilings (6x6 grid minus any 2x2 stairwell cutout)
 	for lx in range(CHUNK_CELLS):
@@ -1012,9 +1066,11 @@ func _instantiate_chunk_geometry(
 					scn_c = _scn_ceil_sag
 				"vent":
 					scn_c = _scn_ceil_vent
-			var cb := scn_c.instantiate() as Node3D
+			var cb := fitted_bays.get(key) as Node3D
+			if cb == null:
+				cb = scn_c.instantiate()
+				cb.rotation_degrees.y = float(ceil_rots.get(key, 0.0))
 			cb.position = Vector3(cx_pos, H, cz_pos)
-			cb.rotation_degrees = Vector3(0.0, float(ceil_rots.get(key, 0.0)), 0.0)
 			root.add_child(cb)
 
 			if mode == "lit" or mode == "aged":
