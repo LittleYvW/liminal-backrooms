@@ -15,6 +15,7 @@ extends Node3D
 ## - Extensible ZoneType hook reserved for future structural variations (Arches/Pillars/Holes/etc.)
 
 const CELL := 2.40
+const HALF_WALL := 0.16 # Half the thickness of a wall, also the depth of an endcap.
 const H := 2.80
 const FLOOR_H := 3.60
 const CHUNK_CELLS := 6
@@ -563,9 +564,9 @@ func _populate_og_spawn_chunk(root: Node3D, cc: Vector3i) -> void:
 		h_style[1][0] = WallStyle.NONE
 		h_style[2][0] = WallStyle.NONE
 		const RETURN_X := 3.55
-		const JOINT := Vector2(RETURN_X + 0.16, 0)
+		const JOINT := Vector2(RETURN_X + HALF_WALL, 0)
 		_og_wall(root, Vector2(2.24, 0), JOINT, WallStyle.CORRIDOR, WallPattern.PLAIN, true, false)
-		_og_wall(root, Vector2(RETURN_X, 0.16), Vector2(RETURN_X, 3.30), WallStyle.CORRIDOR, WallPattern.PLAIN, false)
+		_og_wall(root, Vector2(RETURN_X, HALF_WALL), Vector2(RETURN_X, 3.30), WallStyle.CORRIDOR, WallPattern.PLAIN, false)
 		_og_wall(root, JOINT, Vector2(3 * CELL, 0), WallStyle.DROPPED, WallPattern.STRIPES, false)
 		for z in [1, 2]:
 			v_style[5][z] = WallStyle.BUMPER
@@ -633,7 +634,6 @@ func _og_ceiling(energy: float, slot := NodePath()) -> Node3D:
 # chamfered caps at exposed ends and trim only the length of the last panel.
 func _og_wall(root: Node3D, start: Vector2, finish: Vector2, style: int, pat: int,
 		cap_start := true, cap_end := true, outlet_offset := -1.0) -> void:
-	const CAP := 0.16
 	var run := Node3D.new()
 	run.position = Vector3(start.x, 0, start.y)
 	run.rotation.y = -(finish - start).angle()
@@ -643,12 +643,12 @@ func _og_wall(root: Node3D, start: Vector2, finish: Vector2, style: int, pat: in
 	var cursor := 0.0
 	if cap_start:
 		var first := _spawn_endcap(style, pat)
-		first.position.x = CAP
+		first.position.x = HALF_WALL
 		first.rotation.y = PI
 		run.add_child(first)
-		cursor = CAP
+		cursor = HALF_WALL
 	if cap_end:
-		length -= CAP
+		length -= HALF_WALL
 		var last := _spawn_endcap(style, pat)
 		last.position.x = length
 		run.add_child(last)
@@ -660,14 +660,7 @@ func _og_wall(root: Node3D, start: Vector2, finish: Vector2, style: int, pat: in
 		panel.position.x = cursor + width * 0.5
 		if outlet:
 			panel.get_node("OutletModel").position.x = outlet_offset - panel.position.x
-		if width < CELL - 0.001:
-			panel.get_node("WallModel").scale.x = width / CELL
-			panel.get_node("FloorContactAO").scale.x = width / CELL
-			# Jolt bodies stay unscaled. The PackedScene's shared shape must remain 2.4 m.
-			var collider := panel.get_node("WallCollider/CollisionShape3D") as CollisionShape3D
-			var box := collider.shape.duplicate() as BoxShape3D
-			box.size.x = width
-			collider.shape = box
+		_fit_wall_panel(panel, width)
 		run.add_child(panel)
 		cursor += width
 
@@ -1076,30 +1069,32 @@ func _instantiate_chunk_geometry(
 			if mode == "lit" or mode == "aged":
 				_configure_troffer_variation(cb, cc, lx, lz, mode == "aged", allow_flicker_roll)
 
-	# 2. Horizontal Walls (single-ownership: lz in 0..CHUNK_CELLS-1; lz=CHUNK_CELLS belongs to chunk cz+1!)
-	for lx in range(CHUNK_CELLS):
-		for lz in range(CHUNK_CELLS):
-			var st: int = h_style[lx][lz]
-			if st == WallStyle.NONE:
-				continue
-			var pat: int = h_pat[lx][lz]
-			var has_out: bool = (h_out[lx][lz] == 1)
-			var w := _spawn_wall_segment(st, pat, has_out)
-			w.position = Vector3((float(lx) + 0.5) * CELL, 0.0, float(lz) * CELL)
-			root.add_child(w)
+	# The stairwell shell fills the corners of its footprint on BOTH floors,
+	# even when the stairwell instance belongs to the chunk below.
+	var occupied: Dictionary[Vector2i, bool] = {}
+	for cell: Vector2i in skip_cells:
+		for offset in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+			occupied[cell + offset] = true
 
-	# 3. Vertical Walls (single-ownership: lx in 0..CHUNK_CELLS-1; lx=CHUNK_CELLS belongs to chunk cx+1!)
+	# At an east/south doorway the neighbor owns the jamb or L-corner.
+	# Its border mask is available even when that chunk isn't loaded yet.
+	# The four chunk corners are resolved separately by the vertex pass.
+	for i in range(1, CHUNK_CELLS):
+		if (v_style[CHUNK_CELLS][i - 1] == WallStyle.NONE) != (v_style[CHUNK_CELLS][i] == WallStyle.NONE):
+			occupied[Vector2i(CHUNK_CELLS, i)] = true
+		if (h_style[i - 1][CHUNK_CELLS] == WallStyle.NONE) != (h_style[i][CHUNK_CELLS] == WallStyle.NONE):
+			occupied[Vector2i(i, CHUNK_CELLS)] = true
+
+	# 2-3. Grid walls. Only the north and west borders belong to this chunk.
 	for lx in range(CHUNK_CELLS):
 		for lz in range(CHUNK_CELLS):
-			var st: int = v_style[lx][lz]
-			if st == WallStyle.NONE:
-				continue
-			var pat: int = v_pat[lx][lz]
-			var has_out: bool = (v_out[lx][lz] == 1)
-			var w := _spawn_wall_segment(st, pat, has_out)
-			w.position = Vector3(float(lx) * CELL, 0.0, (float(lz) + 0.5) * CELL)
-			w.rotation_degrees = Vector3(0.0, 90.0, 0.0)
-			root.add_child(w)
+			var start := Vector2i(lx, lz)
+			if h_style[lx][lz] != WallStyle.NONE:
+				var panel := _spawn_wall_segment(h_style[lx][lz], h_pat[lx][lz], h_out[lx][lz] == 1)
+				_place_grid_wall(root, panel, start, Vector2i.RIGHT, occupied)
+			if v_style[lx][lz] != WallStyle.NONE:
+				var panel := _spawn_wall_segment(v_style[lx][lz], v_pat[lx][lz], v_out[lx][lz] == 1)
+				_place_grid_wall(root, panel, start, Vector2i.DOWN, occupied)
 
 	# 4. Vertices (vx in 0..CHUNK_CELLS-1, vz in 0..CHUNK_CELLS-1): exact Endcaps & 16cm L-Corners!
 	# Query neighbor border arrays for vx=0 or vz=0 so vertices on chunk borders are 100% consistent.
@@ -1108,6 +1103,8 @@ func _instantiate_chunk_geometry(
 
 	for vx in range(CHUNK_CELLS):
 		for vz in range(CHUNK_CELLS):
+			if occupied.has(Vector2i(vx, vz)):
+				continue
 			# Incident edges around vertex (vx, vz):
 			var st_e: int = h_style[vx][vz]
 			var pat_e: int = h_pat[vx][vz]
@@ -1184,6 +1181,32 @@ func _instantiate_chunk_geometry(
 					c16.position = vpos
 					c16.rotation_degrees = Vector3(0.0, 0.0, 0.0)   # fills (+X, +Z)
 					root.add_child(c16)
+
+
+func _place_grid_wall(root: Node3D, panel: Node3D, start: Vector2i, direction: Vector2i,
+		occupied: Dictionary[Vector2i, bool]) -> void:
+	# Trim only the occupied end so the other end stays on its original joint.
+	var inset_a := HALF_WALL if occupied.has(start) else 0.0
+	var inset_b := HALF_WALL if occupied.has(start + direction) else 0.0
+	var width := CELL - inset_a - inset_b
+	var center := Vector2(start) * CELL + Vector2(direction) * (inset_a + width * 0.5)
+	panel.position = Vector3(center.x, 0.0, center.y)
+	if direction == Vector2i.DOWN:
+		panel.rotation.y = PI * 0.5
+	_fit_wall_panel(panel, width)
+	root.add_child(panel)
+
+
+func _fit_wall_panel(panel: Node3D, width: float) -> void:
+	if width >= CELL - 0.001:
+		return
+	panel.get_node("WallModel").scale.x = width / CELL
+	panel.get_node("FloorContactAO").scale.x = width / CELL
+	# Jolt bodies stay unscaled. The PackedScene's shared shape must remain 2.4 m.
+	var collider := panel.get_node("WallCollider/CollisionShape3D") as CollisionShape3D
+	var box := collider.shape.duplicate() as BoxShape3D
+	box.size.x = width
+	collider.shape = box
 
 
 func _merge_corner_style(st_a: int, st_b: int) -> int:

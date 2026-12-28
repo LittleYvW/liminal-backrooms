@@ -572,9 +572,9 @@ def _build_stairwell_480(col: bpy.types.Collection, mats: dict[str, bpy.types.Ma
 
     # Exterior pale baseboards & bumper rails on BOTH floors (y = 0 and y = FLOOR_H) so outside blends seamlessly!
     for y_fl in (0.0, FLOOR_H):
-        # North outer face (-Z)
+        # North outer face (-Z): meet the lobby panels flush at both ends.
         mb.add_beveled_baseboard_x(-2.56, 2.56, -2.56, -1.0, PALE_BASE_H, PALE_BASE_D, y_fl, "mat_baseboard_pale")
-        mb.add_bumper_rail_x(-2.50, 2.50, -2.56, -1.0, y_fl)
+        mb.add_bumper_rail_x(-2.56, 2.56, -2.56, -1.0, y_fl)
         # West outer face (-X)
         mb.add_beveled_baseboard_z(-2.56, 2.56, -2.56, -1.0, PALE_BASE_H, PALE_BASE_D, y_fl, "mat_baseboard_pale")
         mb.add_bumper_rail_z(-2.50, 2.50, -2.56, -1.0, y_fl)
