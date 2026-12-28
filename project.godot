@@ -145,8 +145,8 @@ jolt_physics_3d/limits/max_bodies=32768
 
 [rendering]
 
-rendering_device/driver.windows="d3d12"
 rendering_device/d3d12/max_resource_descriptors=262144
+rendering_device/driver.windows="d3d12"
 lights_and_shadows/contact_shadow/enabled=true
 lights_and_shadows/contact_shadow/surface_thickness=0.065
 lights_and_shadows/multi_bounce_occlusion/enabled=true
@@ -168,7 +168,5 @@ environment/volumetric_fog/volume_size=128
 environment/volumetric_fog/volume_depth=128
 anti_aliasing/quality/use_taa=true
 lights_and_shadows/positional_shadow/atlas_size=8192
-lights_and_shadows/positional_shadow/atlas_quadrant_0_subdiv=2
 lights_and_shadows/positional_shadow/atlas_quadrant_1_subdiv=3
 lights_and_shadows/positional_shadow/atlas_quadrant_2_subdiv=4
-lights_and_shadows/positional_shadow/atlas_quadrant_3_subdiv=4
