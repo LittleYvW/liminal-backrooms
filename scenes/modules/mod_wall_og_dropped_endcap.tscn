@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/wall_og_dropped_endcap.glb" id="1_nmcwy"]
+[ext_resource type="PackedScene" path="res://assets/models/floor_ao_endcap.glb" id="2_tw5i2"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nmcvy"]
+size = Vector3(0.16, 2.56, 0.32)
+
+[node name="ModWallOgDroppedEndcap" type="Node3D" unique_id=1691418952]
+
+[node name="EndcapModel" type="Node3D" parent="." unique_id=1139329552 instance=ExtResource("1_nmcwy")]
+
+[node name="FloorContactAO" type="Node3D" parent="." unique_id=692734148 instance=ExtResource("2_tw5i2")]
+
+[node name="EndcapCollider" type="StaticBody3D" parent="." unique_id=1607104267]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="EndcapCollider" unique_id=144274728]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 1.28, 0)
+shape = SubResource("BoxShape3D_nmcvy")

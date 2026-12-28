@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/baseboard_pale_albedo.png" id="1_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/baseboard_pale_normal.png" id="2_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/baseboard_pale_roughness.png" id="3_rgh"]
+
+[resource]
+diffuse_mode = 1
+albedo_color = Color(0.95, 0.93, 0.86, 1)
+albedo_texture = ExtResource("1_alb")
+metallic_specular = 0.22
+roughness = 0.95
+roughness_texture = ExtResource("3_rgh")
+normal_enabled = true
+normal_scale = 0.7
+normal_texture = ExtResource("2_nrm")
+uv1_scale = Vector3(1, 1, 1)

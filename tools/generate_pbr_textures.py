@@ -1,8 +1,9 @@
 """
 Offline 2K Seamless PBR Texture Generator for Backrooms Level 0 (Godot 4.8 Forward+).
 Generates physically calibrated Albedo, Normal (OpenGL +Y up), Roughness, and AO maps
-as standard PNG files under res://assets/textures/, allowing effortless drop-in replacement
-with real photo-scanned PBR maps later.
+under res://assets/textures/, faithfully reproducing Backrooms Wiki Level 0 ("Threshold")
+and OGLevel0.jpg's 4-wallpaper family, brownish-beige Berber carpet, bumper rail,
+pale perimeter baseboard, HVAC ceiling louvers, commercial handrail, and aged T8 troffers.
 """
 
 import os
@@ -27,7 +28,7 @@ def save_gray(arr: np.ndarray, name: str) -> None:
 
 
 def tileable_value_noise(h: int, w: int, grid_y: int, grid_x: int, seed: int) -> np.ndarray:
-    """Fast bicubic/cosine interpolated periodic 2D value noise (exact tileability)."""
+    """Fast quintic-interpolated periodic 2D value noise (exact tileability)."""
     rng = np.random.default_rng(seed)
     grid = rng.random((grid_y, grid_x), dtype=np.float32)
 
@@ -38,7 +39,6 @@ def tileable_value_noise(h: int, w: int, grid_y: int, grid_x: int, seed: int) ->
     yf = ys - yi
     xf = xs - xi
 
-    # Quintic smoothstep
     u = xf * xf * xf * (xf * (xf * 6.0 - 15.0) + 10.0)
     v = yf * yf * yf * (yf * (yf * 6.0 - 15.0) + 10.0)
 
@@ -75,10 +75,8 @@ def tileable_fbm(h: int, w: int, base_y: int, base_x: int, octaves: int, persist
 
 def height_to_normal(height: np.ndarray, strength: float = 2.0) -> np.ndarray:
     """Convert periodic heightmap [0..1] to OpenGL (+Y up) RGB normal map [0..1]."""
-    # Sobel / central periodic difference
     dx = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * 0.5
     dy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * 0.5
-    # In OpenGL/Godot texture UV: +U is right (+X), +V goes down in image array so +Y up means +dy
     nx = -dx * strength
     ny = dy * strength
     nz = np.ones_like(height, dtype=np.float32)
@@ -90,50 +88,55 @@ def height_to_normal(height: np.ndarray, strength: float = 2.0) -> np.ndarray:
     return np.clip(normal, 0.0, 1.0)
 
 
-def generate_wallpaper() -> None:
+def _wallpaper_substrate(S: int, seed_offset: int, seam_period: float = 0.5):
+    """Shared commercial vinyl-coated wallpaper paper grain, plaster wave, mottling, and strip seams."""
+    x = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[None, :]
+    rng = np.random.default_rng(100 + seed_offset)
+    fine_grain = rng.normal(0.0, 0.022, (S, S)).astype(np.float32)
+    paper_v = tileable_fbm(S, S, 16, 128, 3, 0.55, 111 + seed_offset) - 0.5
+    paper_h = tileable_fbm(S, S, 128, 16, 3, 0.55, 112 + seed_offset) - 0.5
+    plaster_undul = tileable_fbm(S, S, 8, 8, 4, 0.5, 113 + seed_offset) - 0.5
+    age_mottle = tileable_fbm(S, S, 6, 6, 4, 0.55, 114 + seed_offset) - 0.5
+
+    half_p = seam_period * 0.5
+    seam_dist = np.minimum(np.abs(((x + half_p) % seam_period) - half_p), seam_period)
+    seam_groove = np.exp(-(seam_dist / 0.0010) ** 2)
+    seam_lip = np.exp(-((seam_dist - 0.0018) / 0.0015) ** 2)
+    return fine_grain, paper_v, paper_h, plaster_undul, age_mottle, seam_groove, seam_lip
+
+
+def generate_wallpaper_arrow() -> None:
     """
-    2048x2048 seamless iconic Backrooms Level 0 mono-yellow wallpaper.
-    Represents 1.2m x 1.2m real-world tile (two 0.6m wallpaper strips side-by-side).
-    Features classic vertical dotted/dashed bands + stylized chevron/arrow damask motif,
-    paper fiber grain, faint plaster undulation, and crisp vertical wallpaper seams.
+    2048x2048 OGLevel0.jpg Foreground-Right Wallpaper: Iconic Backrooms Level 0 arrow/chevron damask.
+    1.2m x 1.2m tile (two 0.6m commercial wallpaper strips).
     """
-    print("Generating 2K Mono-Yellow Wallpaper PBR set...")
+    print("Generating 2K OG Wallpaper #1 (Iconic Arrow/Chevron Damask)...")
     S = 2048
     y = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[:, None]
     x = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[None, :]
 
-    # Iconic repeating vertical column rhythm: 8 motif columns across 1.2m (15cm repeat)
     cols = 8.0
     rows = 8.0
-    u_col = (x * cols) % 1.0  # [0, 1) within one 15cm band
-    v_row = (y * rows) % 1.0  # [0, 1) within one 15cm vertical repeat
-
-    # Alternating half-drop offset for classic commercial damask wallpaper
+    u_col = (x * cols) % 1.0
     col_idx = np.floor(x * cols).astype(np.int32)
     v_shifted = (y * rows + 0.5 * (col_idx % 2)) % 1.0
 
-    # 1) Fine double hairline vertical pinstripes framing each column
-    stripe_a = np.exp(-((u_col - 0.08) / 0.011) ** 2) + np.exp(-((u_col - 0.14) / 0.008) ** 2)
-    stripe_b = np.exp(-((u_col - 0.92) / 0.011) ** 2) + np.exp(-((u_col - 0.86) / 0.008) ** 2)
-    # Dashed micro-dots running down the framing line
+    # Framing vertical dotted/dashed double stripes
+    stripe_a = np.exp(-((u_col - 0.08) / 0.011) ** 2) + np.exp(-((u_col - 0.145) / 0.008) ** 2)
+    stripe_b = np.exp(-((u_col - 0.92) / 0.011) ** 2) + np.exp(-((u_col - 0.855) / 0.008) ** 2)
     dash_mask = 0.55 + 0.45 * np.cos(y * rows * 12.0 * 2.0 * math.pi)
     pinstripes = np.clip((stripe_a + stripe_b) * (0.65 + 0.35 * dash_mask), 0.0, 1.0)
 
-    # 2) Central iconic stylized Backrooms Level 0 upward arrow / chevron-diamond motif
-    cu = np.abs(u_col - 0.5)  # 0 at center of band, 0.5 at edge
+    # Central upward arrow/chevron motif
+    cu = np.abs(u_col - 0.5)
     cv = v_shifted
-
-    # Upper chevron / arrow head pointing up (classic Level 0 wall motif)
-    arrow_line1 = np.exp(-((cv - (0.20 + cu * 0.95)) / 0.022) ** 2) * (cu < 0.24)
+    arrow_line1 = np.exp(-((cv - (0.19 + cu * 0.95)) / 0.022) ** 2) * (cu < 0.24)
     arrow_line2 = np.exp(-((cv - (0.31 + cu * 0.95)) / 0.018) ** 2) * (cu < 0.20)
-    # Vertical stem inside arrow
-    stem = np.exp(-(cu / 0.022) ** 2) * ((cv > 0.28) & (cv < 0.78))
-    # Lower diamond / inverted chevron ornament
+    stem = np.exp(-(cu / 0.021) ** 2) * ((cv > 0.28) & (cv < 0.78))
     diamond_dist = np.abs(cu * 1.45) + np.abs((cv - 0.72) * 1.15)
     diamond_ring = np.exp(-((diamond_dist - 0.17) / 0.020) ** 2)
     diamond_dot = np.exp(-(diamond_dist / 0.055) ** 2)
 
-    # Subtle dotted vertical flanking filigree
     flank_dots_u = np.exp(-((cu - 0.27) / 0.014) ** 2)
     flank_dots_v = np.clip(np.cos(cv * 6.0 * 2.0 * math.pi) * 1.4 - 0.3, 0.0, 1.0)
     flank_dots = flank_dots_u * flank_dots_v
@@ -150,60 +153,32 @@ def generate_wallpaper() -> None:
         1.0,
     )
 
-    # Paper fiber & subtle drywall plaster micro-texture
-    rng = np.random.default_rng(101)
-    fine_grain = rng.normal(0.0, 0.025, (S, S)).astype(np.float32)
-    # Vertical woven paper linen streaks
-    paper_v = tileable_fbm(S, S, 16, 128, 3, 0.55, 111) - 0.5
-    paper_h = tileable_fbm(S, S, 128, 16, 3, 0.55, 112) - 0.5
-    plaster_undul = tileable_fbm(S, S, 8, 8, 4, 0.5, 113) - 0.5
-    age_mottle = tileable_fbm(S, S, 6, 6, 4, 0.55, 114) - 0.5
+    fine_grain, paper_v, paper_h, plaster_undul, age_mottle, seam_groove, seam_lip = _wallpaper_substrate(S, 1)
 
-    # Two vertical wallpaper strip seams (at x=0.0 and x=0.5 -> every 0.6m)
-    seam_dist = np.minimum(np.abs(((x + 0.25) % 0.5) - 0.25), 0.5)
-    seam_groove = np.exp(-(seam_dist / 0.0011) ** 2)
-    seam_lip = np.exp(-((seam_dist - 0.0018) / 0.0015) ** 2)
+    # Calibrated pale ochre-cream base so low-CRI fluorescent light yields authentic OGLevel0 yellow-green cast
+    base_rgb = np.array([0.765, 0.715, 0.485], dtype=np.float32)
+    motif_rgb = np.array([0.620, 0.560, 0.355], dtype=np.float32)
+    stain_rgb = np.array([0.665, 0.605, 0.395], dtype=np.float32)
 
-    # Physically calibrated muted ochre-yellow sRGB palette (never oversaturated neon!)
-    base_rgb = np.array([0.755, 0.680, 0.420], dtype=np.float32)      # Warm aged mono-yellow
-    motif_rgb = np.array([0.635, 0.545, 0.310], dtype=np.float32)     # Slightly deeper ochre print
-    stain_rgb = np.array([0.650, 0.565, 0.340], dtype=np.float32)     # Aged warmth variation
-
-    albedo = (
-        base_rgb[None, None, :] * (1.0 - pattern[:, :, None])
-        + motif_rgb[None, None, :] * pattern[:, :, None]
-    )
-    # Apply subtle mottling, paper fiber and seam darkening
-    mottle_mix = np.clip(age_mottle * 0.45 + 0.18, 0.0, 0.45)
+    albedo = base_rgb[None, None, :] * (1.0 - pattern[:, :, None]) + motif_rgb[None, None, :] * pattern[:, :, None]
+    mottle_mix = np.clip(age_mottle * 0.42 + 0.16, 0.0, 0.42)
     albedo = albedo * (1.0 - mottle_mix[:, :, None]) + stain_rgb[None, None, :] * mottle_mix[:, :, None]
-    albedo += (paper_v * 0.028 + paper_h * 0.020 + fine_grain * 0.35)[:, :, None]
+    albedo += (paper_v * 0.026 + paper_h * 0.018 + fine_grain * 0.34)[:, :, None]
     albedo *= (1.0 - seam_groove * 0.22)[:, :, None]
     albedo = np.clip(albedo, 0.05, 0.92)
 
-    # Height for normal map: embossed print ink + paper fibers + subtle plaster waves + seam
     height = (
         0.5
         + pattern * 0.085
         + paper_v * 0.07
         + paper_h * 0.055
         + plaster_undul * 0.14
-        + fine_grain * 0.30
+        + fine_grain * 0.28
         - seam_groove * 0.28
         + seam_lip * 0.05
     )
     normal = height_to_normal(height, strength=3.4)
-
-    # Roughness: printed ink slightly more satin (0.70) than matte paper base (0.86)
-    roughness = (
-        0.86
-        - pattern * 0.14
-        + age_mottle * 0.07
-        + fine_grain * 0.40
-        + seam_groove * 0.10
-    )
-    roughness = np.clip(roughness, 0.62, 0.96)
-
-    # AO: subtle darkening in paper seams & embossed edges
+    roughness = np.clip(0.86 - pattern * 0.13 + age_mottle * 0.07 + fine_grain * 0.38 + seam_groove * 0.10, 0.62, 0.96)
     ao = np.clip(1.0 - seam_groove * 0.42 - np.abs(paper_v) * 0.08 - (1.0 - pattern) * 0.02, 0.45, 1.0)
 
     save_rgb(albedo, "wallpaper_albedo.png")
@@ -212,70 +187,223 @@ def generate_wallpaper() -> None:
     save_gray(ao, "wallpaper_ao.png")
 
 
-def generate_carpet() -> None:
+def generate_wallpaper_dots() -> None:
     """
-    2048x2048 seamless damp commercial office tufted carpet (1.2m x 1.2m tile).
-    Uses stochastic multi-scale yarn tufts + gentle irregular weave (NO sharp periodic cosine grating!)
-    so moving at grazing angles never triggers pixel-grid moire interference.
+    2048x2048 OGLevel0.jpg Foreground-Left Wallpaper: Pale yellow paper with staggered
+    fine ochre-olive micro-dot / diamond fleck grid (authentic 1970s/80s commercial print).
     """
-    print("Generating 2K Moire-Free Commercial Tufted Carpet PBR set...")
+    print("Generating 2K OG Wallpaper #2 (Staggered Micro-Dot Print)...")
     S = 2048
     y = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[:, None]
     x = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[None, :]
 
-    # Very subtle organic weave broken by multi-frequency warp so there is NO strict periodic grating
-    wobble_x = (tileable_fbm(S, S, 16, 16, 4, 0.55, 201) - 0.5) * 0.018
-    wobble_y = (tileable_fbm(S, S, 16, 16, 4, 0.55, 202) - 0.5) * 0.018
+    # Staggered diamond lattice of small soft-ink dots (~18 dots per 1.2m horizontally -> ~6.6cm pitch)
+    gx, gy = 18.0, 18.0
+    col_i = np.floor(x * gx).astype(np.int32)
+    u = (x * gx) % 1.0 - 0.5
+    v = ((y * gy + 0.5 * (col_i % 2)) % 1.0) - 0.5
+    dist_main = np.sqrt(u * u + v * v)
 
-    # Soft low-amplitude woven rib (96/m instead of razor-sharp 256 cosine grating)
-    soft_rib = 0.5 + 0.5 * np.cos((x + wobble_x) * 112.0 * 2.0 * math.pi)
-    soft_cross = 0.5 + 0.5 * np.cos((y + wobble_y) * 96.0 * 2.0 * math.pi)
-    gentle_weave = 0.55 * soft_rib + 0.45 * (soft_rib * 0.5 + soft_cross * 0.5)
+    # Small cluster of 1 primary dot + 4 tiny faint satellite flecks (vintage commercial print look)
+    dot_main = np.exp(-(dist_main / 0.072) ** 2)
+    sat_r = 0.135
+    sat = (
+        np.exp(-(((u - sat_r) ** 2 + v * v) / (0.036 ** 2)))
+        + np.exp(-(((u + sat_r) ** 2 + v * v) / (0.036 ** 2)))
+        + np.exp(-((u * u + (v - sat_r) ** 2) / (0.036 ** 2)))
+        + np.exp(-((u * u + (v + sat_r) ** 2) / (0.036 ** 2)))
+    )
+    # Very faint vertical woven background rib
+    bg_rib = 0.5 + 0.5 * np.cos(x * 72.0 * 2.0 * math.pi)
+    pattern = np.clip(dot_main * 0.92 + sat * 0.42 + bg_rib * 0.06, 0.0, 1.0)
 
-    # Stochastic multi-scale commercial wool tufts & speckled yarn clusters (authentic non-moire texture!)
+    fine_grain, paper_v, paper_h, plaster_undul, age_mottle, seam_groove, seam_lip = _wallpaper_substrate(S, 25)
+
+    base_rgb = np.array([0.755, 0.710, 0.465], dtype=np.float32)
+    dot_rgb = np.array([0.555, 0.505, 0.295], dtype=np.float32)
+    stain_rgb = np.array([0.655, 0.600, 0.380], dtype=np.float32)
+
+    albedo = base_rgb[None, None, :] * (1.0 - pattern[:, :, None]) + dot_rgb[None, None, :] * pattern[:, :, None]
+    mottle_mix = np.clip(age_mottle * 0.40 + 0.15, 0.0, 0.40)
+    albedo = albedo * (1.0 - mottle_mix[:, :, None]) + stain_rgb[None, None, :] * mottle_mix[:, :, None]
+    albedo += (paper_v * 0.025 + paper_h * 0.020 + fine_grain * 0.32)[:, :, None]
+    albedo *= (1.0 - seam_groove * 0.20)[:, :, None]
+    albedo = np.clip(albedo, 0.05, 0.92)
+
+    height = (
+        0.5
+        + dot_main * 0.055
+        + paper_v * 0.065
+        + paper_h * 0.055
+        + plaster_undul * 0.15
+        + fine_grain * 0.26
+        - seam_groove * 0.26
+        + seam_lip * 0.05
+    )
+    normal = height_to_normal(height, strength=3.1)
+    roughness = np.clip(0.87 - dot_main * 0.11 + age_mottle * 0.06 + fine_grain * 0.36 + seam_groove * 0.10, 0.64, 0.96)
+    ao = np.clip(1.0 - seam_groove * 0.40 - np.abs(paper_v) * 0.07, 0.48, 1.0)
+
+    save_rgb(albedo, "wallpaper_dots_albedo.png")
+    save_rgb(normal, "wallpaper_dots_normal.png")
+    save_gray(roughness, "wallpaper_dots_roughness.png")
+    save_gray(ao, "wallpaper_dots_ao.png")
+
+
+def generate_wallpaper_stripes() -> None:
+    """
+    2048x2048 OGLevel0.jpg Midground Partition Wallpaper: Dense soft vertical commercial pinstripes.
+    Uses soft low-contrast harmonic bands (32/1.2m = 3.75cm pitch) so it reads authentically
+    without harsh aliasing or moire at distance.
+    """
+    print("Generating 2K OG Wallpaper #3 (Vertical Commercial Pinstripes)...")
+    S = 2048
+    x = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[None, :]
+    y = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[:, None]
+
+    # 32 vertical stripe bands across 1.2m (~3.75cm repeat) with soft-edged double pinstripe cadence
+    u = (x * 32.0) % 1.0
+    broad_band = 0.5 + 0.5 * np.cos(u * 2.0 * math.pi)
+    narrow_pin = np.exp(-((u - 0.50) / 0.085) ** 2)
+    flank_pin = np.exp(-((u - 0.25) / 0.055) ** 2) + np.exp(-((u - 0.75) / 0.055) ** 2)
+    # Very gentle vertical linen break so lines feel ink-printed rather than synthetic digital bars
+    ink_var = 0.86 + 0.14 * tileable_fbm(S, S, 32, 8, 3, 0.55, 166)
+    pattern = np.clip((broad_band * 0.42 + narrow_pin * 0.65 + flank_pin * 0.28) * ink_var, 0.0, 1.0)
+
+    fine_grain, paper_v, paper_h, plaster_undul, age_mottle, seam_groove, seam_lip = _wallpaper_substrate(S, 50)
+
+    base_rgb = np.array([0.765, 0.720, 0.495], dtype=np.float32)
+    stripe_rgb = np.array([0.565, 0.515, 0.315], dtype=np.float32)
+    stain_rgb = np.array([0.660, 0.605, 0.395], dtype=np.float32)
+
+    albedo = base_rgb[None, None, :] * (1.0 - pattern[:, :, None]) + stripe_rgb[None, None, :] * pattern[:, :, None]
+    mottle_mix = np.clip(age_mottle * 0.38 + 0.14, 0.0, 0.38)
+    albedo = albedo * (1.0 - mottle_mix[:, :, None]) + stain_rgb[None, None, :] * mottle_mix[:, :, None]
+    albedo += (paper_v * 0.028 + paper_h * 0.015 + fine_grain * 0.30)[:, :, None]
+    albedo *= (1.0 - seam_groove * 0.20)[:, :, None]
+    albedo = np.clip(albedo, 0.05, 0.92)
+
+    height = (
+        0.5
+        + pattern * 0.06
+        + paper_v * 0.08
+        + paper_h * 0.04
+        + plaster_undul * 0.14
+        + fine_grain * 0.25
+        - seam_groove * 0.26
+        + seam_lip * 0.05
+    )
+    normal = height_to_normal(height, strength=3.0)
+    roughness = np.clip(0.86 - pattern * 0.10 + age_mottle * 0.07 + fine_grain * 0.35 + seam_groove * 0.10, 0.64, 0.96)
+    ao = np.clip(1.0 - seam_groove * 0.40 - np.abs(paper_v) * 0.08, 0.48, 1.0)
+
+    save_rgb(albedo, "wallpaper_stripes_albedo.png")
+    save_rgb(normal, "wallpaper_stripes_normal.png")
+    save_gray(roughness, "wallpaper_stripes_roughness.png")
+    save_gray(ao, "wallpaper_stripes_ao.png")
+
+
+def generate_wallpaper_plain() -> None:
+    """
+    2048x2048 OGLevel0.jpg Far-Wall / Perimeter Plain Yellowed Commercial Vinyl/Drywall.
+    Subtle fine vertical linen-embossed vinyl sheen + orange-peel plaster + faint 0.6m panel seams.
+    """
+    print("Generating 2K OG Wallpaper #4 (Plain Aged Commercial Vinyl/Drywall)...")
+    S = 2048
+    fine_grain, paper_v, paper_h, plaster_undul, age_mottle, seam_groove, seam_lip = _wallpaper_substrate(S, 75, seam_period=0.5)
+    orange_peel = tileable_fbm(S, S, 96, 96, 3, 0.62, 188) - 0.5
+    subtle_cloud = tileable_fbm(S, S, 4, 4, 4, 0.55, 189) - 0.5
+
+    base_rgb = np.array([0.775, 0.735, 0.530], dtype=np.float32)
+    stain_rgb = np.array([0.675, 0.625, 0.425], dtype=np.float32)
+
+    mottle_mix = np.clip(age_mottle * 0.45 + subtle_cloud * 0.25 + 0.18, 0.0, 0.48)
+    albedo = base_rgb[None, None, :] * (1.0 - mottle_mix[:, :, None]) + stain_rgb[None, None, :] * mottle_mix[:, :, None]
+    albedo += (paper_v * 0.022 + paper_h * 0.016 + orange_peel * 0.024 + fine_grain * 0.26)[:, :, None]
+    albedo *= (1.0 - seam_groove * 0.16)[:, :, None]
+    albedo = np.clip(albedo, 0.05, 0.92)
+
+    height = (
+        0.5
+        + orange_peel * 0.11
+        + paper_v * 0.055
+        + paper_h * 0.045
+        + plaster_undul * 0.18
+        + fine_grain * 0.22
+        - seam_groove * 0.22
+        + seam_lip * 0.04
+    )
+    normal = height_to_normal(height, strength=2.9)
+    roughness = np.clip(0.84 + age_mottle * 0.08 + orange_peel * 0.06 + fine_grain * 0.34 + seam_groove * 0.08, 0.66, 0.96)
+    ao = np.clip(1.0 - seam_groove * 0.34 - np.abs(orange_peel) * 0.10, 0.52, 1.0)
+
+    save_rgb(albedo, "wallpaper_plain_albedo.png")
+    save_rgb(normal, "wallpaper_plain_normal.png")
+    save_gray(roughness, "wallpaper_plain_roughness.png")
+    save_gray(ao, "wallpaper_plain_ao.png")
+
+
+def generate_carpet() -> None:
+    """
+    2048x2048 seamless damp tight-knit Berber commercial carpet (1.2m x 1.2m tile).
+    Calibrated to Backrooms Wiki 'The Carpets': brownish-beige in isolation, turning
+    sickly damp yellow-brown under harsh low-CRI fluorescent overhead lighting.
+    Stochastic multi-scale Berber loop-pile tufts prevent grazing-angle moire!
+    """
+    print("Generating 2K Moire-Free Brownish-Beige Berber Carpet PBR set...")
+    S = 2048
+    y = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[:, None]
+    x = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[None, :]
+
+    wobble_x = (tileable_fbm(S, S, 16, 16, 4, 0.55, 201) - 0.5) * 0.020
+    wobble_y = (tileable_fbm(S, S, 16, 16, 4, 0.55, 202) - 0.5) * 0.020
+
+    # Soft organic Berber loop rows broken by warp (NO razor-sharp periodic grating!)
+    soft_rib = 0.5 + 0.5 * np.cos((x + wobble_x) * 104.0 * 2.0 * math.pi)
+    soft_cross = 0.5 + 0.5 * np.cos((y + wobble_y) * 92.0 * 2.0 * math.pi)
+    gentle_weave = 0.52 * soft_rib + 0.48 * (soft_rib * 0.5 + soft_cross * 0.5)
+
+    # Stochastic Berber wool/synthetic loop clusters + subtle speckled flecks
     tuft_fine = tileable_fbm(S, S, 128, 128, 3, 0.62, 207)
     tuft_med = tileable_fbm(S, S, 48, 48, 3, 0.60, 204)
+    berber_fleck = tileable_fbm(S, S, 96, 96, 2, 0.65, 208)
     traffic_mottle = tileable_fbm(S, S, 6, 6, 4, 0.55, 205)
     subtle_track = tileable_fbm(S, S, 12, 12, 3, 0.55, 206)
 
     rng = np.random.default_rng(203)
-    fiber_micro = rng.normal(0.0, 0.045, (S, S)).astype(np.float32)
+    fiber_micro = rng.normal(0.0, 0.042, (S, S)).astype(np.float32)
 
-    # Blend 70% organic tufted pile + 30% gentle weave so close-up feels richly woven with zero moire at range
-    tuft = np.clip(tuft_fine * 0.52 + tuft_med * 0.24 + gentle_weave * 0.24, 0.0, 1.0)
+    tuft = np.clip(tuft_fine * 0.52 + tuft_med * 0.25 + gentle_weave * 0.23, 0.0, 1.0)
 
-    # Dusty brownish-ochre commercial carpet palette
-    dark_groove = np.array([0.36, 0.305, 0.175], dtype=np.float32)
-    mid_yarn = np.array([0.54, 0.47, 0.29], dtype=np.float32)
-    light_tip = np.array([0.63, 0.55, 0.345], dtype=np.float32)
+    # True brownish-beige Berber carpet palette (slightly less saturated yellow than before,
+    # letting the low-CRI fluorescent lighting naturally cast OGLevel0's yellowish hue!)
+    dark_groove = np.array([0.345, 0.295, 0.205], dtype=np.float32)
+    mid_yarn = np.array([0.525, 0.460, 0.335], dtype=np.float32)
+    light_tip = np.array([0.615, 0.545, 0.405], dtype=np.float32)
+    fleck_col = np.array([0.415, 0.355, 0.245], dtype=np.float32)
 
-    albedo = (
-        dark_groove[None, None, :] * (1.0 - tuft[:, :, None])
-        + mid_yarn[None, None, :] * tuft[:, :, None]
-    )
+    albedo = dark_groove[None, None, :] * (1.0 - tuft[:, :, None]) + mid_yarn[None, None, :] * tuft[:, :, None]
     tip_mask = np.clip((tuft - 0.56) * 1.9 * tuft_med, 0.0, 1.0)
     albedo = albedo * (1.0 - tip_mask[:, :, None]) + light_tip[None, None, :] * tip_mask[:, :, None]
 
-    # Subtle wear & organic fiber variation
-    albedo *= (0.87 + 0.22 * traffic_mottle + 0.07 * (subtle_track - 0.5))[:, :, None]
-    albedo += fiber_micro[:, :, None] * 0.22
+    # Subtle Berber darker yarn flecks
+    fleck_mask = np.clip((berber_fleck - 0.68) * 3.2, 0.0, 0.45)
+    albedo = albedo * (1.0 - fleck_mask[:, :, None]) + fleck_col[None, None, :] * fleck_mask[:, :, None]
+
+    albedo *= (0.88 + 0.21 * traffic_mottle + 0.07 * (subtle_track - 0.5))[:, :, None]
+    albedo += fiber_micro[:, :, None] * 0.20
     albedo = np.clip(albedo, 0.04, 0.85)
 
-    # Clean, well-behaved height -> rich close-up tufted normal without harsh aliasing spikes
     height = (
         tuft_fine * 0.42
         + tuft_med * 0.26
-        + gentle_weave * 0.16
+        + gentle_weave * 0.15
         + traffic_mottle * 0.10
-        + fiber_micro * 0.18
+        + fiber_micro * 0.17
     )
     normal = height_to_normal(height, strength=3.0)
-
-    # Dry carpet is matte (0.89..0.97); wet patches modulated smoothly in world-space shader
     roughness = np.clip(0.95 - tuft * 0.045 + (traffic_mottle - 0.5) * 0.05 + fiber_micro * 0.10, 0.86, 0.98)
-
-    # Soft micro-crevice AO between carpet tufts
-    ao = np.clip(0.64 + 0.36 * tuft + (tuft_med - 0.5) * 0.08, 0.48, 1.0)
+    ao = np.clip(0.65 + 0.35 * tuft + (tuft_med - 0.5) * 0.08, 0.48, 1.0)
 
     save_rgb(albedo, "carpet_albedo.png")
     save_rgb(normal, "carpet_normal.png")
@@ -292,54 +420,52 @@ def generate_ceiling_tile() -> None:
     W, H = 1024, 2048
     rng = np.random.default_rng(301)
 
-    # Fine mineral plaster grain
     sand = tileable_fbm(H, W, 64, 32, 4, 0.65, 302)
     micro_grit = rng.normal(0.0, 0.04, (H, W)).astype(np.float32)
 
-    # Organic worm-like acoustic fissures (thresholded ridge noise)
-    fissure_base = tileable_fbm(H, W, 24, 12, 4, 0.55, 303)
-    fissure_detail = tileable_fbm(H, W, 48, 24, 3, 0.6, 304)
+    # Delicate authentic Armstrong commercial acoustic ceiling board (warm dusty off-white, subtle fine stipple!)
+    fissure_base = tileable_fbm(H, W, 36, 18, 4, 0.55, 303)
+    fissure_detail = tileable_fbm(H, W, 72, 36, 3, 0.6, 304)
     ridge = 1.0 - np.abs(fissure_base * 2.0 - 1.0)
-    fissures = np.clip((ridge - 0.875) / 0.125, 0.0, 1.0) * np.clip((fissure_detail - 0.42) * 2.5, 0.0, 1.0)
+    fissures = np.clip((ridge - 0.915) / 0.085, 0.0, 1.0) * np.clip((fissure_detail - 0.50) * 2.4, 0.0, 1.0)
 
-    # Pinholes (classic perforated acoustic ceiling tiles)
     pinholes = np.zeros((H, W), dtype=np.float32)
-    num_pins = 1800
+    num_pins = 2600
     py = rng.integers(8, H - 8, size=num_pins)
     px = rng.integers(8, W - 8, size=num_pins)
-    pr = rng.uniform(1.2, 3.2, size=num_pins)
+    pr = rng.uniform(0.8, 1.9, size=num_pins)
     for cy, cx, r in zip(py, px, pr):
         ir = int(math.ceil(r)) + 1
         yy, xx = np.ogrid[-ir : ir + 1, -ir : ir + 1]
         d = np.sqrt(yy * yy + xx * xx)
-        mask = np.clip(1.0 - d / r, 0.0, 1.0) ** 1.6
+        mask = np.clip(1.0 - d / r, 0.0, 1.0) ** 1.7
         pinholes[cy - ir : cy + ir + 1, cx - ir : cx + ir + 1] = np.maximum(
             pinholes[cy - ir : cy + ir + 1, cx - ir : cx + ir + 1], mask
         )
 
-    # Subtle edge shadow bevel where tile rests inside T-bar metal flange
+    # Hairline subtle flange contact shadow (no heavy dark CG coffer borders!)
     y_edge = np.minimum(np.linspace(0, 1, H, dtype=np.float32), np.linspace(1, 0, H, dtype=np.float32))[:, None]
     x_edge = np.minimum(np.linspace(0, 1, W, dtype=np.float32), np.linspace(1, 0, W, dtype=np.float32))[None, :]
-    edge_dist = np.minimum(x_edge, y_edge * 2.0)  # normalized to physical border width
-    edge_darken = np.clip(edge_dist / 0.025, 0.0, 1.0)
+    edge_dist = np.minimum(x_edge, y_edge * 2.0)
+    edge_darken = np.clip(edge_dist / 0.016, 0.0, 1.0)
 
-    # Warm dusty off-white mineral board color
-    base_col = np.array([0.84, 0.805, 0.710], dtype=np.float32)
-    pit_col = np.array([0.42, 0.39, 0.32], dtype=np.float32)
+    # True commercial warm off-white mineral fiber board (catches warm yellow carpet bounce like OGLevel0!)
+    base_col = np.array([0.885, 0.868, 0.795], dtype=np.float32)
+    pit_col = np.array([0.675, 0.655, 0.575], dtype=np.float32)
 
-    pits = np.clip(fissures * 0.9 + pinholes * 0.95, 0.0, 1.0)
+    pits = np.clip(fissures * 0.55 + pinholes * 0.68, 0.0, 1.0)
     age = tileable_fbm(H, W, 6, 3, 3, 0.5, 305)
 
     albedo = base_col[None, None, :] * (1.0 - pits[:, :, None]) + pit_col[None, None, :] * pits[:, :, None]
-    albedo *= (0.93 + 0.09 * age + (sand - 0.5) * 0.08 + micro_grit * 0.25)[:, :, None]
-    albedo *= (0.84 + 0.16 * edge_darken)[:, :, None]
-    albedo = np.clip(albedo, 0.08, 0.92)
+    albedo *= (0.955 + 0.065 * age + (sand - 0.5) * 0.045 + micro_grit * 0.14)[:, :, None]
+    albedo *= (0.935 + 0.065 * edge_darken)[:, :, None]
+    albedo = np.clip(albedo, 0.12, 0.94)
 
-    height = 0.65 + (sand - 0.5) * 0.14 + micro_grit * 0.25 - fissures * 0.38 - pinholes * 0.45 - (1.0 - edge_darken) * 0.10
-    normal = height_to_normal(height, strength=4.2)
+    height = 0.65 + (sand - 0.5) * 0.08 + micro_grit * 0.14 - fissures * 0.20 - pinholes * 0.24 - (1.0 - edge_darken) * 0.05
+    normal = height_to_normal(height, strength=2.4)
 
-    roughness = np.clip(0.90 + pits * 0.08 + (sand - 0.5) * 0.06, 0.82, 0.98)
-    ao = np.clip(1.0 - pits * 0.62 - (1.0 - edge_darken) * 0.25, 0.25, 1.0)
+    roughness = np.clip(0.93 + pits * 0.05 + (sand - 0.5) * 0.04, 0.87, 0.99)
+    ao = np.clip(1.0 - pits * 0.28 - (1.0 - edge_darken) * 0.14, 0.55, 1.0)
 
     save_rgb(albedo, "ceiling_tile_albedo.png")
     save_rgb(normal, "ceiling_tile_normal.png")
@@ -349,21 +475,18 @@ def generate_ceiling_tile() -> None:
 
 def generate_troffer_and_tbar() -> None:
     """
-    Prismatic K-12 acrylic diffuser normal/roughness + realistic two-tube T8 AreaLight3D texture,
-    plus brushed anodized aluminum T-bar ceiling grid maps.
+    Prismatic K-12 acrylic diffuser normal/roughness + realistic two-tube T8 AreaLight3D textures
+    (healthy & aged single-tube-weak variants), plus brushed anodized aluminum T-bar maps.
     """
-    print("Generating Troffer Prismatic Diffuser, AreaLight Texture, and Aluminum T-Bar...")
-    # 1) K-12 Diamond prismatic acrylic lens (1024x1024 seamless)
+    print("Generating Troffer Diffusers (Healthy + Aged) and Aluminum T-Bar...")
     S = 1024
     y = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[:, None]
     x = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[None, :]
 
-    # Rotated 45-degree pyramid prism grid (~64 prisms across width)
     freq = 64.0
     u = ((x + y) * freq) % 1.0
     v = ((x - y) * freq) % 1.0
     pyramid = 1.0 - 2.0 * np.maximum(np.abs(u - 0.5), np.abs(v - 0.5))
-    # Tiny secondary frosted acrylic grain
     rng = np.random.default_rng(401)
     frost = rng.normal(0.0, 0.025, (S, S)).astype(np.float32)
 
@@ -372,92 +495,118 @@ def generate_troffer_and_tbar() -> None:
     save_rgb(prism_normal, "troffer_prism_normal.png")
     save_gray(prism_rough, "troffer_prism_roughness.png")
 
-    # 2) Two-tube T8 fluorescent luminance texture for AreaLight3D.area_texture & diffuser shader (512x1024)
+    # Healthy two-tube T8 luminance texture (subtle low-CRI commercial yellow-green tint)
     W, H = 512, 1024
     yy = np.linspace(0.0, 1.0, H, endpoint=False, dtype=np.float32)[:, None]
     xx = np.linspace(0.0, 1.0, W, endpoint=False, dtype=np.float32)[None, :]
 
-    # Two parallel fluorescent tubes running lengthwise along Y (at X=0.30 and X=0.70)
-    tube_l = np.exp(-((xx - 0.30) / 0.145) ** 2)
-    tube_r = np.exp(-((xx - 0.70) / 0.145) ** 2)
-    tube_glow = np.clip(0.32 + 0.78 * np.maximum(tube_l, tube_r) + 0.25 * (tube_l + tube_r), 0.0, 1.0)
+    tube_l = np.exp(-((xx - 0.31) / 0.175) ** 2)
+    tube_r = np.exp(-((xx - 0.69) / 0.175) ** 2)
+    # Smooth milky acrylic diffusion (matches OGLevel0 clean glowing fluorescent rectangles with subtle dual-tube core)
+    tube_glow = np.clip(0.62 + 0.45 * np.maximum(tube_l, tube_r) + 0.16 * (tube_l + tube_r), 0.0, 1.0)
 
-    # Tube ends naturally dim slightly near electrode sockets + subtle frame bezel falloff
-    end_fade_y = np.clip(np.minimum(yy, 1.0 - yy) / 0.075, 0.0, 1.0) ** 0.55
-    end_fade_x = np.clip(np.minimum(xx, 1.0 - xx) / 0.065, 0.0, 1.0) ** 0.55
-    # Slight realistic aged tube unevenness / dust near one corner
-    dust_var = 0.90 + 0.10 * tileable_fbm(H, W, 6, 4, 3, 0.5, 405)
+    end_fade_y = np.clip(np.minimum(yy, 1.0 - yy) / 0.045, 0.0, 1.0) ** 0.45
+    end_fade_x = np.clip(np.minimum(xx, 1.0 - xx) / 0.040, 0.0, 1.0) ** 0.45
+    dust_var = 0.94 + 0.06 * tileable_fbm(H, W, 6, 4, 3, 0.5, 405)
 
     lum = np.clip(tube_glow * end_fade_y * end_fade_x * dust_var, 0.0, 1.0)
-    # Warm-fluorescent 4200K tint with faint classic green-yellow commercial peak
-    core_col = np.array([1.00, 0.985, 0.89], dtype=np.float32)
-    edge_col = np.array([0.92, 0.89, 0.70], dtype=np.float32)
+    core_col = np.array([1.00, 1.00, 0.93], dtype=np.float32)
+    edge_col = np.array([0.94, 0.95, 0.80], dtype=np.float32)
     area_rgb = (edge_col[None, None, :] * (1.0 - lum[:, :, None]) + core_col[None, None, :] * lum[:, :, None]) * lum[:, :, None]
     save_rgb(np.clip(area_rgb, 0.0, 1.0), "troffer_area_tex.png")
 
-    # 3) Brushed Commercial Painted/Anodized Aluminum T-Bar (512x512)
+    # Aged asymmetric two-tube T8 troffer (one healthy warm tube + one dim failing amber tube + cathode end soot)
+    cathode_dark = 1.0 - 0.42 * np.exp(-((yy - 0.04) / 0.06) ** 2) - 0.36 * np.exp(-((yy - 0.96) / 0.06) ** 2)
+    aged_glow = np.clip(0.24 + 0.74 * tube_l + 0.32 * tube_r, 0.0, 1.0) * end_fade_y * end_fade_x * dust_var * cathode_dark
+    aged_core = np.array([1.00, 0.94, 0.74], dtype=np.float32)
+    aged_edge = np.array([0.84, 0.76, 0.52], dtype=np.float32)
+    aged_rgb = (aged_edge[None, None, :] * (1.0 - aged_glow[:, :, None]) + aged_core[None, None, :] * aged_glow[:, :, None]) * aged_glow[:, :, None]
+    save_rgb(np.clip(aged_rgb, 0.0, 1.0), "troffer_area_aged_tex.png")
+
+    # Matte Painted Off-White Commercial Ceiling Grid T-Bar (matches OGLevel0 painted steel, zero chrome sheen!)
     T = 512
     brush = tileable_fbm(T, T, 8, 128, 3, 0.55, 408) - 0.5
     oxidize = tileable_fbm(T, T, 8, 8, 3, 0.5, 409) - 0.5
     tbar_albedo = np.zeros((T, T, 3), dtype=np.float32)
-    tbar_albedo[:, :, 0] = 0.79 + brush * 0.03 + oxidize * 0.04
-    tbar_albedo[:, :, 1] = 0.77 + brush * 0.03 + oxidize * 0.04
-    tbar_albedo[:, :, 2] = 0.70 + brush * 0.03 + oxidize * 0.03
-    tbar_normal = height_to_normal(0.5 + brush * 0.12 + oxidize * 0.05, strength=2.2)
-    tbar_rough = np.clip(0.36 + brush * 0.08 + oxidize * 0.10, 0.24, 0.54)
+    tbar_albedo[:, :, 0] = 0.875 + brush * 0.018 + oxidize * 0.025
+    tbar_albedo[:, :, 1] = 0.860 + brush * 0.018 + oxidize * 0.025
+    tbar_albedo[:, :, 2] = 0.785 + brush * 0.015 + oxidize * 0.020
+    tbar_normal = height_to_normal(0.5 + brush * 0.06 + oxidize * 0.03, strength=1.2)
+    tbar_rough = np.clip(0.76 + brush * 0.05 + oxidize * 0.06, 0.66, 0.88)
     save_rgb(np.clip(tbar_albedo, 0.0, 1.0), "tbar_albedo.png")
     save_rgb(tbar_normal, "tbar_normal.png")
     save_gray(tbar_rough, "tbar_roughness.png")
 
 
-def generate_baseboard_and_outlet() -> None:
+def generate_trim_and_architectural_hardware() -> None:
     """
-    Commercial dark brown/olive vinyl cove baseboard (1024x512) with subtle scuffs,
-    plus clean painted-metal/ivory commercial duplex outlet texture (512x512).
+    1. Dark walnut cove baseboard (preserved for Room 0 archive)
+    2. OGLevel0 horizontal pale-ochre/tan wooden wall bumper rail
+    3. OGLevel0 pale beige painted corridor baseboard/curb
+    4. Ivory commercial duplex wall outlet
+    5. Commercial 4-way louvered steel ceiling HVAC vent/return grille
+    6. Brushed warm-aluminum/brass stairwell handrail
     """
-    print("Generating Baseboard and Commercial Wall Outlet PBR sets...")
+    print("Generating Trim, Bumper Rail, Pale Baseboard, Outlet, HVAC Vent, and Handrail PBR sets...")
     H, W = 512, 1024
     y = np.linspace(0.0, 1.0, H, endpoint=False, dtype=np.float32)[:, None]
+
+    # 1) Dark brown Room 0 cove baseboard
     grain = tileable_fbm(H, W, 64, 8, 3, 0.55, 501) - 0.5
     scuff_n = tileable_fbm(H, W, 16, 16, 4, 0.6, 502)
-    # Scuffs concentrated near bottom half of baseboard
     bottom_weight = np.clip((y - 0.45) / 0.55, 0.0, 1.0)
     scuffs = np.clip((scuff_n - 0.62) * 3.0, 0.0, 1.0) * bottom_weight
 
-    # Aged warm walnut-olive commercial vinyl cove base (catches subtle specular rim)
     base = np.array([0.34, 0.28, 0.19], dtype=np.float32)
     scuff_col = np.array([0.42, 0.37, 0.28], dtype=np.float32)
     albedo = base[None, None, :] * (1.0 - scuffs[:, :, None] * 0.45) + scuff_col[None, None, :] * (scuffs[:, :, None] * 0.45)
     albedo += grain[:, :, None] * 0.025
-    # Top lip slight highlight, bottom carpet contact shadow
     albedo *= (0.82 + 0.18 * (1.0 - bottom_weight * 0.65))[:, :, None]
-    albedo = np.clip(albedo, 0.05, 0.85)
+    save_rgb(np.clip(albedo, 0.05, 0.85), "baseboard_albedo.png")
+    save_rgb(height_to_normal(0.5 + grain * 0.08 - scuffs * 0.06, strength=2.4), "baseboard_normal.png")
+    save_gray(np.clip(0.44 + grain * 0.06 + scuffs * 0.26, 0.34, 0.78), "baseboard_roughness.png")
 
-    height = 0.5 + grain * 0.08 - scuffs * 0.06
-    normal = height_to_normal(height, strength=2.4)
-    roughness = np.clip(0.44 + grain * 0.06 + scuffs * 0.26, 0.34, 0.78)
+    # 2) OGLevel0 Horizontal Yellowish-Tan Wooden Bumper Rail (rub strip at ~22cm height)
+    wood_g = tileable_fbm(H, W, 48, 6, 4, 0.58, 511) - 0.5
+    wear_g = tileable_fbm(H, W, 12, 12, 3, 0.55, 512)
+    edge_bevel = np.clip(np.minimum(y, 1.0 - y) / 0.12, 0.0, 1.0)
+    bump_base = np.array([0.59, 0.51, 0.27], dtype=np.float32)
+    bump_dark = np.array([0.46, 0.39, 0.20], dtype=np.float32)
+    bump_alb = bump_base[None, None, :] * (0.82 + 0.18 * edge_bevel)[:, :, None]
+    bump_alb = bump_alb * (0.90 + 0.16 * wear_g)[:, :, None] + (bump_dark - bump_base)[None, None, :] * np.clip(-wood_g * 0.8, 0.0, 0.35)[:, :, None]
+    save_rgb(np.clip(bump_alb, 0.06, 0.88), "bumper_rail_albedo.png")
+    save_rgb(height_to_normal(0.5 + wood_g * 0.14 + edge_bevel * 0.12, strength=2.6), "bumper_rail_normal.png")
+    save_gray(np.clip(0.46 + wood_g * 0.08 + (1.0 - wear_g) * 0.12, 0.34, 0.72), "bumper_rail_roughness.png")
 
-    save_rgb(albedo, "baseboard_albedo.png")
-    save_rgb(normal, "baseboard_normal.png")
-    save_gray(roughness, "baseboard_roughness.png")
+    # 3) OGLevel0 Pale Beige Matte Commercial Corridor Baseboard (grounded carpet-tuck shadow along bottom edge!)
+    p_grain = tileable_fbm(H, W, 48, 12, 3, 0.55, 521) - 0.5
+    p_scuff = np.clip((tileable_fbm(H, W, 16, 16, 4, 0.6, 522) - 0.60) * 2.8, 0.0, 1.0) * bottom_weight
+    p_base = np.array([0.65, 0.61, 0.44], dtype=np.float32)
+    p_scuff_col = np.array([0.48, 0.44, 0.31], dtype=np.float32)
+    p_alb = p_base[None, None, :] * (1.0 - p_scuff[:, :, None] * 0.42) + p_scuff_col[None, None, :] * (p_scuff[:, :, None] * 0.42)
+    p_alb += p_grain[:, :, None] * 0.018
+    # Realistic dark carpet-pile tuck shadow across bottom 22% of baseboard
+    carpet_tuck = np.clip((y - 0.76) / 0.24, 0.0, 1.0) ** 1.4
+    p_alb *= (0.86 + 0.14 * (1.0 - bottom_weight * 0.55))[:, :, None]
+    p_alb *= (1.0 - carpet_tuck * 0.44)[:, :, None]
+    save_rgb(np.clip(p_alb, 0.06, 0.85), "baseboard_pale_albedo.png")
+    save_rgb(height_to_normal(0.5 + p_grain * 0.06 - p_scuff * 0.04, strength=2.0), "baseboard_pale_normal.png")
+    save_gray(np.clip(0.74 + p_grain * 0.05 + p_scuff * 0.16, 0.64, 0.92), "baseboard_pale_roughness.png")
 
-    # Ivory commercial duplex wall outlet faceplate (512x512)
+    # 4) Ivory Commercial Duplex Wall Outlet (512x512)
     S = 512
     yy, xx = np.mgrid[0:S, 0:S].astype(np.float32) / S
-    plate_col = np.array([0.82, 0.78, 0.64], dtype=np.float32)  # aged almond/ivory plastic
+    plate_col = np.array([0.81, 0.78, 0.63], dtype=np.float32)
     slot_col = np.array([0.06, 0.055, 0.045], dtype=np.float32)
     outlet_rgb = np.broadcast_to(plate_col, (S, S, 3)).copy()
     outlet_h = np.ones((S, S), dtype=np.float32) * 0.75
 
-    # Outer beveled border
     border = np.minimum(np.minimum(xx, 1.0 - xx), np.minimum(yy, 1.0 - yy))
     bevel = np.clip(border / 0.05, 0.0, 1.0)
     outlet_h *= (0.65 + 0.35 * bevel)
     outlet_rgb *= (0.86 + 0.14 * bevel)[:, :, None]
 
-    # Two recessed duplex receptacles (upper & lower)
     for cy in (0.31, 0.69):
-        # Receptacle oval recess
         dx = (xx - 0.5) / 0.22
         dy = (yy - cy) / 0.13
         rec = (dx * dx + dy * dy) < 1.0
@@ -466,7 +615,6 @@ def generate_baseboard_and_outlet() -> None:
         outlet_rgb[rec] *= 0.94
         outlet_rgb *= (1.0 - rec_edge * 0.22)[:, :, None]
 
-        # Left vertical neutral slot, right vertical hot slot, lower U-ground pinhole
         slot_l = (np.abs(xx - 0.415) < 0.016) & (np.abs(yy - (cy - 0.02)) < 0.048)
         slot_r = (np.abs(xx - 0.585) < 0.016) & (np.abs(yy - (cy - 0.018)) < 0.040)
         gnd = ((xx - 0.5) ** 2 + (yy - (cy + 0.058)) ** 2) < (0.024 ** 2)
@@ -474,7 +622,6 @@ def generate_baseboard_and_outlet() -> None:
         outlet_rgb[slots] = slot_col
         outlet_h[slots] = 0.08
 
-    # Center mounting screw
     screw_r = np.sqrt((xx - 0.5) ** 2 + (yy - 0.5) ** 2)
     screw = screw_r < 0.028
     screw_slot = screw & (np.abs(xx - 0.5) < 0.005)
@@ -483,9 +630,64 @@ def generate_baseboard_and_outlet() -> None:
     outlet_rgb[screw_slot] = slot_col
     outlet_h[screw_slot] = 0.45
 
-    outlet_normal = height_to_normal(outlet_h, strength=4.5)
     save_rgb(np.clip(outlet_rgb, 0.0, 1.0), "outlet_albedo.png")
-    save_rgb(outlet_normal, "outlet_normal.png")
+    save_rgb(height_to_normal(outlet_h, strength=4.5), "outlet_normal.png")
+
+    # 5) Commercial 60x60cm 4-Way Louvered Steel Ceiling HVAC Diffuser (1024x1024)
+    V = 1024
+    vy, vx = np.mgrid[0:V, 0:V].astype(np.float32) / V
+    # Chebyshev distance from center (0 at center, 0.5 at edge) drives concentric square louver cones!
+    cheb = np.maximum(np.abs(vx - 0.5), np.abs(vy - 0.5))
+    diag_dist = np.abs(np.abs(vx - 0.5) - np.abs(vy - 0.5))
+    dust = tileable_fbm(V, V, 12, 12, 4, 0.55, 540)
+
+    # Outer flange (cheb > 0.42), 3 concentric square stepped louver cones, central solid core plate (cheb < 0.10)
+    vent_h = np.ones((V, V), dtype=np.float32) * 0.82
+    vent_ao = np.ones((V, V), dtype=np.float32)
+    paint_col = np.array([0.80, 0.785, 0.71], dtype=np.float32)
+    cavity_col = np.array([0.055, 0.052, 0.045], dtype=np.float32)
+    vent_rgb = np.broadcast_to(paint_col, (V, V, 3)).copy()
+
+    # 3 nested louver slots between outer frame and inner diffuser plate
+    slots_mask = np.zeros((V, V), dtype=bool)
+    for r_in, r_out in ((0.125, 0.175), (0.225, 0.275), (0.325, 0.380)):
+        in_slot = (cheb >= r_in) & (cheb <= r_out)
+        # Diagonal structural support bars across the 4 corners hold the cones in place
+        is_strut = (diag_dist < 0.011) & (cheb > 0.10) & (cheb < 0.42)
+        open_gap = in_slot & (~is_strut)
+        slots_mask |= open_gap
+        # Soft bevel slope on inner louver edges
+        slope_band = (cheb >= r_out) & (cheb < r_out + 0.035)
+        t_sl = np.clip((cheb - r_out) / 0.035, 0.0, 1.0)
+        vent_h[slope_band] = 0.55 + 0.25 * t_sl[slope_band]
+        vent_ao[slope_band] = np.minimum(vent_ao[slope_band], 0.72 + 0.28 * t_sl[slope_band])
+
+    vent_h[slots_mask] = 0.08
+    vent_ao[slots_mask] = 0.16
+    vent_rgb[slots_mask] = cavity_col
+
+    # Subtle dark airflow dust halo streaking outward onto outer painted flange
+    air_dust = np.clip((cheb - 0.36) / 0.12, 0.0, 1.0) * (1.0 - np.clip((cheb - 0.47) / 0.04, 0.0, 1.0)) * dust
+    vent_rgb *= (1.0 - air_dust * 0.18)[:, :, None]
+    vent_rgb *= (0.94 + 0.08 * dust)[:, :, None]
+    vent_rough = np.clip(0.42 + air_dust * 0.32 + (dust - 0.5) * 0.10 + slots_mask.astype(np.float32) * 0.45, 0.30, 0.96)
+
+    save_rgb(np.clip(vent_rgb, 0.02, 0.92), "hvac_vent_albedo.png")
+    save_rgb(height_to_normal(vent_h, strength=5.0), "hvac_vent_normal.png")
+    save_gray(vent_rough, "hvac_vent_roughness.png")
+    save_gray(np.clip(vent_ao, 0.12, 1.0), "hvac_vent_ao.png")
+
+    # 6) Aged Commercial Satin Stairwell Handrail (512x512 brushed warm-anodized metal)
+    R = 512
+    h_brush = tileable_fbm(R, R, 8, 96, 3, 0.55, 560) - 0.5
+    h_patina = tileable_fbm(R, R, 8, 8, 3, 0.52, 561) - 0.5
+    hr_alb = np.zeros((R, R, 3), dtype=np.float32)
+    hr_alb[:, :, 0] = 0.74 + h_brush * 0.03 + h_patina * 0.05
+    hr_alb[:, :, 1] = 0.70 + h_brush * 0.03 + h_patina * 0.05
+    hr_alb[:, :, 2] = 0.58 + h_brush * 0.02 + h_patina * 0.04
+    save_rgb(np.clip(hr_alb, 0.05, 0.95), "handrail_albedo.png")
+    save_rgb(height_to_normal(0.5 + h_brush * 0.14 + h_patina * 0.04, strength=2.0), "handrail_normal.png")
+    save_gray(np.clip(0.32 + h_brush * 0.08 + h_patina * 0.12, 0.20, 0.55), "handrail_roughness.png")
 
 
 def generate_organic_mask() -> None:
@@ -498,20 +700,94 @@ def generate_organic_mask() -> None:
     ch_r = tileable_fbm(S, S, 3, 3, 4, 0.52, 601)
     ch_g = tileable_fbm(S, S, 6, 6, 4, 0.55, 602)
     ch_b = tileable_fbm(S, S, 12, 12, 3, 0.55, 603)
-    # Normalize each channel smoothly across [0.05..0.95] for full 8-bit dynamic range
+
     def norm01(a: np.ndarray) -> np.ndarray:
         lo, hi = float(np.percentile(a, 1.0)), float(np.percentile(a, 99.0))
         return np.clip((a - lo) / max(hi - lo, 1e-5), 0.0, 1.0)
+
     mask = np.stack([norm01(ch_r), norm01(ch_g), norm01(ch_b)], axis=-1)
     save_rgb(mask, "organic_mask.png")
 
 
+def generate_floor_contact_ao_decals() -> None:
+    """
+    Soft, zero-seam RGBA floor-contact hemisphere AO maps for view-independent blend_mul floor skirts:
+    1. wall_floor_ao_strip.png: 0..0.36m outward gradient from wall face (v=0 at wall face, v=1 at 0.36m)
+    2. endcap_floor_ao_cap.png: exact half-stadium cap (x in [0..0.52], z in [-0.52..+0.52], zero overlap at x=0!)
+    3. corner16_floor_ao.png: exact outer L-corner quadrant (x in [0..0.52], z in [0..0.52], zero overlap at x=0/z=0!)
+    4. pillar_floor_ao_radial.png: rounded-square SDF cushion for 0.48m square columns (1.20m x 1.20m)
+    """
+    print("Generating View-Independent Floor Contact AO Skirt Maps...")
+    tint = np.array([1.0, 1.0, 1.0], dtype=np.float32)
+
+    def ao_profile(dist_m: np.ndarray) -> np.ndarray:
+        t = np.clip(dist_m / 0.36, 0.0, 1.0)
+        # Tight 5cm carpet-tuck dark groove + silky 36cm hemisphere occlusion falloff
+        tuck = np.exp(-((dist_m / 0.048) ** 1.30)) * 0.56
+        hemi = ((1.0 - t) ** 2.35) * 0.44
+        return np.clip(tuck + hemi, 0.0, 1.0)
+
+    def save_rgba(alpha_arr: np.ndarray, name: str) -> None:
+        rgb_arr = np.broadcast_to(tint, (alpha_arr.shape[0], alpha_arr.shape[1], 3)).copy()
+        rgba = np.concatenate([rgb_arr, alpha_arr[:, :, None]], axis=-1)
+        u8 = np.clip(rgba * 255.0 + 0.5, 0, 255).astype(np.uint8)
+        Image.fromarray(u8, mode="RGBA").save(os.path.join(OUT_DIR, name), optimize=False)
+        print(f"  saved {name} ({u8.shape[1]}x{u8.shape[0]} RGBA)")
+
+    # 1) Wall strip skirt (v=0 right at wall face d=0, v=1 at outer edge d=0.36m)
+    H, W = 256, 32
+    d_wall = np.linspace(0.0, 0.36, H, dtype=np.float32)[:, None]
+    alpha_wall = np.broadcast_to(ao_profile(d_wall), (H, W)).copy()
+    alpha_wall[-2:, :] = 0.0
+    save_rgba(alpha_wall, "wall_floor_ao_strip.png")
+
+    # 2) Endcap half-stadium skirt (u=0 -> x=0, u=1 -> x=+0.52; v=0 -> z=-0.52, v=1 -> z=+0.52)
+    EH, EW = 256, 128
+    ex = np.linspace(0.0, 0.52, EW, dtype=np.float32)[None, :]
+    ez = np.linspace(-0.52, 0.52, EH, dtype=np.float32)[:, None]
+    dx = np.maximum(0.0, ex - 0.16)
+    dz = np.maximum(0.0, np.abs(ez) - 0.16)
+    alpha_end = ao_profile(np.sqrt(dx * dx + dz * dz))
+    alpha_end[0:2, :] = 0.0
+    alpha_end[-2:, :] = 0.0
+    alpha_end[:, -2:] = 0.0
+    save_rgba(alpha_end, "endcap_floor_ao_cap.png")
+
+    # 3) Outer L-corner quadrant skirt (u=0..1 -> x=0..+0.52, v=0..1 -> z=0..+0.52; solid corner is [0..0.16]^2)
+    CS = 256
+    cx = np.linspace(0.0, 0.52, CS, dtype=np.float32)[None, :]
+    cz = np.linspace(0.0, 0.52, CS, dtype=np.float32)[:, None]
+    cdx = np.maximum(0.0, cx - 0.16)
+    cdz = np.maximum(0.0, cz - 0.16)
+    alpha_cor = ao_profile(np.sqrt(cdx * cdx + cdz * cdz))
+    alpha_cor[-2:, :] = 0.0
+    alpha_cor[:, -2:] = 0.0
+    save_rgba(alpha_cor, "corner16_floor_ao.png")
+
+    # 4) Pillar radial skirt (u,v in [0..1] -> x,z in [-0.60, +0.60]; pillar is [-0.24, +0.24]^2)
+    PS = 256
+    px = np.linspace(-0.60, 0.60, PS, dtype=np.float32)[None, :]
+    pz = np.linspace(-0.60, 0.60, PS, dtype=np.float32)[:, None]
+    pdx = np.maximum(0.0, np.abs(px) - 0.24)
+    pdz = np.maximum(0.0, np.abs(pz) - 0.24)
+    alpha_pil = ao_profile(np.sqrt(pdx * pdx + pdz * pdz))
+    alpha_pil[0:2, :] = 0.0
+    alpha_pil[-2:, :] = 0.0
+    alpha_pil[:, 0:2] = 0.0
+    alpha_pil[:, -2:] = 0.0
+    save_rgba(alpha_pil, "pillar_floor_ao_radial.png")
+
+
 if __name__ == "__main__":
     print(f"Output directory: {OUT_DIR}")
-    generate_wallpaper()
+    generate_wallpaper_arrow()
+    generate_wallpaper_dots()
+    generate_wallpaper_stripes()
+    generate_wallpaper_plain()
     generate_carpet()
     generate_ceiling_tile()
     generate_troffer_and_tbar()
-    generate_baseboard_and_outlet()
+    generate_trim_and_architectural_hardware()
     generate_organic_mask()
+    generate_floor_contact_ao_decals()
     print("All 2K PBR textures generated successfully!")

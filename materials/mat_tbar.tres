@@ -6,14 +6,14 @@
 
 [resource]
 diffuse_mode = 1
-albedo_color = Color(0.95, 0.93, 0.88, 1)
+albedo_color = Color(0.92, 0.90, 0.83, 1)
 albedo_texture = ExtResource("1_alb")
-metallic = 0.58
-metallic_specular = 0.65
-roughness = 0.92
+metallic = 0.0
+metallic_specular = 0.14
+roughness = 0.86
 roughness_texture = ExtResource("3_rgh")
 normal_enabled = true
-normal_scale = 0.85
+normal_scale = 0.18
 normal_texture = ExtResource("2_nrm")
 uv1_scale = Vector3(2, 2, 2)
 uv1_triplanar = true

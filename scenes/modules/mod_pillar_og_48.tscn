@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/pillar_og_48.glb" id="1_xcydj"]
+[ext_resource type="PackedScene" path="res://assets/models/floor_ao_pillar_48.glb" id="2_77b3s"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_35gd7"]
+size = Vector3(0.48, 2.8, 0.48)
+
+[node name="ModPillarOg48" type="Node3D" unique_id=1361642058]
+
+[node name="PillarModel" type="Node3D" parent="." unique_id=1762611491 instance=ExtResource("1_xcydj")]
+
+[node name="FloorContactAO" type="Node3D" parent="." unique_id=1998069160 instance=ExtResource("2_77b3s")]
+
+[node name="PillarCollider" type="StaticBody3D" parent="." unique_id=873672246]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PillarCollider" unique_id=371609794]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+shape = SubResource("BoxShape3D_35gd7")

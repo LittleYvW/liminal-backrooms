@@ -20,8 +20,10 @@ func _process_node(node: Node) -> void:
 		mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
 
 		var lname := mi.name.to_lower()
-		if "ceiling_tbar" in lname or "troffer_diffuser" in lname:
+		if "ceiling_tbar" in lname or "troffer_diffuser" in lname or "ceiling_hvac" in lname or "floor_ao_" in lname:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if "floor_ao_" in lname:
+			mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 
 		if mi.mesh:
 			for surf_idx in range(mi.mesh.get_surface_count()):

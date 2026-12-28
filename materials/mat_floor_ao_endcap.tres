@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/level0_floor_ao_skirt.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://assets/textures/endcap_floor_ao_cap.png" id="2_tex"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_sh")
+shader_parameter/ao_tex = ExtResource("2_tex")
+shader_parameter/ao_strength = 0.54
+shader_parameter/shadow_tint = Color(0.86, 0.8, 0.66, 1)

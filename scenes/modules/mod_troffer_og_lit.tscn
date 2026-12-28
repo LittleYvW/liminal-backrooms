@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/troffer_housing.glb" id="1_5eefv"]
+[ext_resource type="PackedScene" path="res://assets/models/troffer_diffuser.glb" id="2_4ib56"]
+[ext_resource type="Texture2D" path="res://assets/textures/troffer_area_tex.png" id="3_1eee7"]
+
+[node name="ModTrofferOgLit" type="Node3D" unique_id=2093533837]
+
+[node name="TrofferHousing" type="Node3D" parent="." unique_id=517891566 instance=ExtResource("1_5eefv")]
+
+[node name="PrismaticDiffuser" type="Node3D" parent="." unique_id=515362771 instance=ExtResource("2_4ib56")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.004, 0)
+
+[node name="FluorescentAreaLight" type="AreaLight3D" parent="." unique_id=648464149]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, -0.048, 0)
+light_color = Color(0.978, 0.985, 0.755, 1)
+light_energy = 6.8
+light_indirect_energy = 1.45
+light_volumetric_fog_energy = 0.52
+light_specular = 1.02
+shadow_enabled = true
+shadow_bias = 0.016
+shadow_normal_bias = 0.42
+shadow_blur = 1.15
+distance_fade_enabled = true
+distance_fade_begin = 30.0
+distance_fade_shadow = 31.0
+distance_fade_length = 6.0
+area_range = 10.8
+area_attenuation = 1.72
+area_size = Vector2(0.54, 1.14)
+area_texture = ExtResource("3_1eee7")
+
+[node name="FluorescentBounceLight" type="OmniLight3D" parent="." unique_id=1478473767]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
+light_color = Color(0.955, 0.945, 0.675, 1)
+light_energy = 0.72
+light_indirect_energy = 1.35
+light_volumetric_fog_energy = 0.16
+light_specular = 0.1
+shadow_enabled = true
+shadow_bias = 0.018
+shadow_normal_bias = 0.38
+shadow_blur = 1.25
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_shadow = 21.0
+distance_fade_length = 5.0
+omni_range = 8.4
+omni_attenuation = 1.66

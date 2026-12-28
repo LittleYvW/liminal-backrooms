@@ -2,6 +2,6 @@
 
 [ext_resource type="PackedScene" path="res://assets/models/wall_corner_seal.glb" id="1_8bo76"]
 
-[node name="ModWallCornerSeal" type="Node3D" unique_id=1143199414]
+[node name="ModWallCornerSeal" type="Node3D" unique_id=195229818]
 
 [node name="CornerSealModel" type="Node3D" parent="." unique_id=2128307227 instance=ExtResource("1_8bo76")]

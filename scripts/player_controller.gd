@@ -36,6 +36,9 @@ func _ready() -> void:
 	_current_yaw = rotation.y
 	_target_pitch = camera_pivot.rotation.x
 	_current_pitch = camera_pivot.rotation.x
+	floor_snap_length = 0.28
+	floor_constant_speed = true
+	floor_stop_on_slope = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

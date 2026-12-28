@@ -324,12 +324,12 @@ func _init() -> void:
 	_set_owner_recursive(root, root)
 	var packed := PackedScene.new()
 	var err := packed.pack(root)
-	assert(err == OK, "Failed to pack level0_demo.tscn")
-	var save_err := ResourceSaver.save(packed, "res://scenes/main/level0_demo.tscn")
-	assert(save_err == OK, "Failed to save level0_demo.tscn")
+	assert(err == OK, "Failed to pack room0_archive.tscn")
+	var save_err := ResourceSaver.save(packed, "res://scenes/main/room0_archive.tscn")
+	assert(save_err == OK, "Failed to save room0_archive.tscn")
 	root.free()
 
-	print("Successfully assembled res://scenes/main/level0_demo.tscn!")
+	print("Successfully assembled res://scenes/main/room0_archive.tscn!")
 	quit(0)
 
 

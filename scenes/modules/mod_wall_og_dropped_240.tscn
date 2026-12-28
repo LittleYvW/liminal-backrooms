@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/wall_og_dropped_240.glb" id="1_k3tme"]
+[ext_resource type="PackedScene" path="res://assets/models/floor_ao_wall_240.glb" id="2_xeqei"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4smm8"]
+size = Vector3(2.4, 2.56, 0.32)
+
+[node name="ModWallOgDropped240" type="Node3D" unique_id=1073750271]
+
+[node name="WallModel" type="Node3D" parent="." unique_id=103741458 instance=ExtResource("1_k3tme")]
+
+[node name="FloorContactAO" type="Node3D" parent="." unique_id=1319777172 instance=ExtResource("2_xeqei")]
+
+[node name="WallCollider" type="StaticBody3D" parent="." unique_id=1492134850]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallCollider" unique_id=1981313473]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.28, 0)
+shape = SubResource("BoxShape3D_4smm8")

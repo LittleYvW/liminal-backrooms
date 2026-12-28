@@ -13,6 +13,9 @@ uniform float normal_strength : hint_range(0.0, 2.5) = 1.05;
 uniform float roughness_scale : hint_range(0.2, 1.5) = 1.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 0.75;
 uniform float ceiling_height : hint_range(2.0, 4.5) = 2.80;
+uniform float story_height : hint_range(2.5, 6.0) = 3.60;
+uniform bool use_story_modulo = false;
+uniform bool has_baseboard = true;
 
 group_uniforms world_weathering;
 uniform float macro_variation_strength : hint_range(0.0, 0.4) = 0.14;
@@ -72,40 +75,52 @@ void fragment() {
 	float base_rough = texture(roughness_tex, UV).r * roughness_scale;
 	float base_ao = mix(1.0, texture(ao_tex, UV).r, ao_strength);
 
+	// Story-local height so capillary dampness & ceiling patina work identically on every multi-story floor
+	float local_y = use_story_modulo ? mod(v_world_pos.y, story_height) : v_world_pos.y;
+
 	// Macro world-space variation breaks any modular wall tiling across infinite rooms
-	float macro_a = fbm3d(v_world_pos * 0.28 + vec3(1.4, 0.3, 2.7));
-	float macro_b = fbm3d(v_world_pos * 0.72 + vec3(8.2, 4.1, 3.9));
+	float macro_a = fbm3d(v_world_pos * 0.26 + vec3(1.4, 0.3, 2.7));
+	float macro_b = fbm3d(v_world_pos * 0.68 + vec3(8.2, 4.1, 3.9));
 	float macro_shift = (macro_a - 0.5) * 2.0;
 
-	vec3 aged_warm = vec3(0.76, 0.64, 0.36);
-	vec3 aged_olive = vec3(0.62, 0.58, 0.34);
+	vec3 aged_warm = vec3(0.75, 0.66, 0.39);
+	vec3 aged_olive = vec3(0.61, 0.60, 0.36);
 	vec3 macro_tint = mix(aged_olive, aged_warm, clamp(macro_b * 1.15, 0.0, 1.0));
 	base_albedo = mix(base_albedo, base_albedo * (macro_tint * 1.38), macro_variation_strength * abs(macro_shift));
 	base_albedo *= (1.0 + macro_shift * (macro_variation_strength * 0.55));
 
-	// Capillary rising damp just above the 0.10m baseboard
-	float damp_noise = fbm3d(vec3(v_world_pos.x * 0.9, v_world_pos.y * 1.6, v_world_pos.z * 0.9) + vec3(5.3, 0.0, 9.1));
+	// Capillary rising damp from the damp Berber carpet
+	float damp_noise = fbm3d(vec3(v_world_pos.x * 0.9, local_y * 1.6, v_world_pos.z * 0.9) + vec3(5.3, 0.0, 9.1));
 	float damp_edge = floor_damp_height * (0.55 + 0.95 * damp_noise);
-	float floor_damp = 1.0 - smoothstep(0.08, max(0.14, damp_edge), v_world_pos.y);
-	floor_damp *= smoothstep(0.05, 0.11, v_world_pos.y); // stays clean behind baseboard
+	float floor_damp = 1.0 - smoothstep(has_baseboard ? 0.08 : 0.01, max(0.14, damp_edge), local_y);
+	if (has_baseboard) {
+		floor_damp *= smoothstep(0.05, 0.11, local_y);
+	}
+	// Physical carpet-pile tuck shadow crease right at y=0..6cm where OG wallpaper meets damp Berber carpet
+	float carpet_crease = has_baseboard
+		? (1.0 - smoothstep(0.08, 0.135, local_y)) * smoothstep(0.05, 0.095, local_y) * 0.14
+		: (1.0 - smoothstep(0.0, 0.060, local_y)) * 0.42;
 
 	// Subtle irregular mid-wall water/humidity patina patches
 	float blotch_n = fbm3d(v_world_pos * vec3(0.45, 0.32, 0.45) + vec3(23.0, 7.0, 14.0));
 	float blotch = smoothstep(0.62, 0.84, blotch_n) * water_stain_strength;
 
-	// Subtle upper ceiling dust/air-current darkening
-	float ceil_patina = smoothstep(ceiling_height - 0.26, ceiling_height, v_world_pos.y) * (0.65 + 0.35 * macro_b) * ceiling_patina_strength;
+	// Subtle upper ceiling dust/air-current darkening (bounded within active ceiling range so stairwell slabs stay clean)
+	float ceil_patina = smoothstep(ceiling_height - 0.26, ceiling_height, local_y)
+		* (1.0 - smoothstep(ceiling_height + 0.04, ceiling_height + 0.15, local_y))
+		* (0.65 + 0.35 * macro_b) * ceiling_patina_strength;
 
 	float total_damp = clamp(floor_damp * floor_damp_strength + blotch * 0.65, 0.0, 0.65);
-	vec3 damp_color_mult = mix(vec3(1.0), vec3(0.70, 0.65, 0.52), total_damp);
+	vec3 damp_color_mult = mix(vec3(1.0), vec3(0.70, 0.66, 0.53), total_damp);
 	base_albedo *= damp_color_mult;
 	base_albedo *= (1.0 - ceil_patina);
+	base_albedo *= (1.0 - carpet_crease);
 
 	ALBEDO = clamp(base_albedo, vec3(0.03), vec3(0.95));
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = normal_strength;
 	ROUGHNESS = clamp(base_rough - total_damp * 0.18 + ceil_patina * 0.12, 0.48, 0.97);
 	SPECULAR = mix(0.32, 0.46, total_damp);
-	AO = clamp(base_ao * (1.0 - ceil_patina * 0.35), 0.2, 1.0);
+	AO = clamp(base_ao * (1.0 - ceil_patina * 0.35) * (1.0 - carpet_crease * 0.6), 0.2, 1.0);
 	AO_LIGHT_AFFECT = 0.22;
 }

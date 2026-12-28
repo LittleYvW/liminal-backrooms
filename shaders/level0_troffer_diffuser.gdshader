@@ -8,9 +8,13 @@ uniform sampler2D prism_rough_tex : hint_roughness_r, filter_linear_mipmap_aniso
 
 group_uniforms fluorescent_state;
 uniform bool is_lit = true;
-uniform vec3 lit_tint : source_color = vec3(1.0, 0.965, 0.84);
-uniform float emission_strength : hint_range(0.0, 16.0) = 4.6;
+uniform vec3 lit_tint : source_color = vec3(0.98, 0.985, 0.80);
+uniform float emission_strength : hint_range(0.0, 16.0) = 6.2;
 uniform vec2 prism_tiling = vec2(3.0, 6.0);
+
+// Per-instance ballast flicker & subtle aging color drift (zero extra material instances!)
+instance uniform float inst_flicker : hint_range(0.0, 1.5) = 1.0;
+instance uniform vec3 inst_tint_mult = vec3(1.0, 1.0, 1.0);
 
 void fragment() {
 	vec2 prism_uv = UV * prism_tiling;
@@ -22,15 +26,16 @@ void fragment() {
 
 	if (is_lit) {
 		// Subtle grazing falloff mimics light traveling through recessed prismatic acrylic
-		float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		float ndv = clamp(dot(NORMAL, VIEW), 0.0001, 1.0);
 		float acrylic_angle = mix(0.74, 1.0, pow(ndv, 0.45));
+		float active_power = clamp(inst_flicker, 0.0, 1.5);
 
-		ALBEDO = vec3(0.95, 0.92, 0.80);
+		ALBEDO = mix(vec3(0.38, 0.37, 0.31), vec3(0.95, 0.94, 0.80), clamp(active_power, 0.0, 1.0));
 		ROUGHNESS = clamp(prism_rough * 0.9, 0.16, 0.42);
 		SPECULAR = 0.55;
-		EMISSION = tube_profile * lit_tint * emission_strength * acrylic_angle;
+		EMISSION = tube_profile * lit_tint * inst_tint_mult * emission_strength * acrylic_angle * active_power;
 	} else {
-		// Dead/unlit fluorescent troffer in the shadow alcove: dark frosted acrylic catching bounce light
+		// Dead/unlit fluorescent troffer in shadow alcove: dark frosted acrylic catching bounce light
 		ALBEDO = vec3(0.36, 0.35, 0.30);
 		ROUGHNESS = clamp(prism_rough * 1.15, 0.22, 0.52);
 		SPECULAR = 0.62;

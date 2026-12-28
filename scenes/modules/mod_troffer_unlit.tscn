@@ -3,9 +3,9 @@
 [ext_resource type="PackedScene" path="res://assets/models/troffer_housing.glb" id="1_rlxd2"]
 [ext_resource type="PackedScene" path="res://assets/models/troffer_diffuser_unlit.glb" id="2_utm73"]
 
-[node name="ModTrofferUnlit" type="Node3D" unique_id=1298215817]
+[node name="ModTrofferUnlit" type="Node3D" unique_id=1255144045]
 
-[node name="TrofferHousing" type="Node3D" parent="." unique_id=1742700611 instance=ExtResource("1_rlxd2")]
+[node name="TrofferHousing" type="Node3D" parent="." unique_id=517891566 instance=ExtResource("1_rlxd2")]
 
-[node name="PrismaticDiffuser" type="Node3D" parent="." unique_id=1781976344 instance=ExtResource("2_utm73")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.016, 0)
+[node name="PrismaticDiffuser" type="Node3D" parent="." unique_id=1057866125 instance=ExtResource("2_utm73")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.004, 0)

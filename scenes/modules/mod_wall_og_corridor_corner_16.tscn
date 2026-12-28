@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/wall_og_corridor_corner_16.glb" id="1_wggu3"]
+[ext_resource type="PackedScene" path="res://assets/models/floor_ao_corner_16.glb" id="2_0cfe7"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xutha"]
+size = Vector3(0.16, 2.8, 0.16)
+
+[node name="ModWallOgCorridorCorner16" type="Node3D" unique_id=1615365097]
+
+[node name="Corner16Model" type="Node3D" parent="." unique_id=1304245759 instance=ExtResource("1_wggu3")]
+
+[node name="FloorContactAO" type="Node3D" parent="." unique_id=539613830 instance=ExtResource("2_0cfe7")]
+
+[node name="CornerCollider" type="StaticBody3D" parent="." unique_id=846383024]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CornerCollider" unique_id=467523563]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 1.4, 0.08)
+shape = SubResource("BoxShape3D_xutha")
