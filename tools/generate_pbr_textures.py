@@ -345,65 +345,83 @@ def generate_wallpaper_plain() -> None:
 
 def generate_carpet() -> None:
     """
-    2048x2048 seamless damp tight-knit Berber commercial carpet (1.2m x 1.2m tile).
-    Calibrated to Backrooms Wiki 'The Carpets': brownish-beige in isolation, turning
-    sickly damp yellow-brown under harsh low-CRI fluorescent overhead lighting.
-    Stochastic multi-scale Berber loop-pile tufts prevent grazing-angle moire!
+    2048x2048 seamless OG Level 0 commercial short-pile heathered carpet (1.2m x 1.2m tile).
+    Calibrated to OGLevel0.jpg: matte, faded warm dusty-khaki / ochre-tan commercial broadloom
+    with tight, soft, isotropic short-pile yarn fibers (3-9mm grain; zero corduroy stripes,
+    zero coarse stucco mottling, zero moire aliasing) that retain subtle dry textile grain into midground.
     """
-    print("Generating 2K Moire-Free Brownish-Beige Berber Carpet PBR set...")
+    print("Generating 2K OG Matte Dusty-Khaki Commercial Carpet PBR set...")
     S = 2048
-    y = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[:, None]
-    x = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[None, :]
-
-    wobble_x = (tileable_fbm(S, S, 16, 16, 4, 0.55, 201) - 0.5) * 0.020
-    wobble_y = (tileable_fbm(S, S, 16, 16, 4, 0.55, 202) - 0.5) * 0.020
-
-    # Soft organic Berber loop rows broken by warp (NO razor-sharp periodic grating!)
-    soft_rib = 0.5 + 0.5 * np.cos((x + wobble_x) * 104.0 * 2.0 * math.pi)
-    soft_cross = 0.5 + 0.5 * np.cos((y + wobble_y) * 92.0 * 2.0 * math.pi)
-    gentle_weave = 0.52 * soft_rib + 0.48 * (soft_rib * 0.5 + soft_cross * 0.5)
-
-    # Stochastic Berber wool/synthetic loop clusters + subtle speckled flecks
-    tuft_fine = tileable_fbm(S, S, 128, 128, 3, 0.62, 207)
-    tuft_med = tileable_fbm(S, S, 48, 48, 3, 0.60, 204)
-    berber_fleck = tileable_fbm(S, S, 96, 96, 2, 0.65, 208)
-    traffic_mottle = tileable_fbm(S, S, 6, 6, 4, 0.55, 205)
-    subtle_track = tileable_fbm(S, S, 12, 12, 3, 0.55, 206)
-
     rng = np.random.default_rng(203)
-    fiber_micro = rng.normal(0.0, 0.042, (S, S)).astype(np.float32)
 
-    tuft = np.clip(tuft_fine * 0.52 + tuft_med * 0.25 + gentle_weave * 0.23, 0.0, 1.0)
+    # Tight, soft isotropic commercial short-pile yarn fibers (no corduroy ribs, no coarse 4cm sponge blobs!)
+    # - 320 (~3.7mm) & 192 (~6.2mm): fine tight commercial carpet yarn tufts & loop crowns
+    # - 112 (~1.1cm): subtle low-contrast fibrous stipple that survives Mip 2-3 into midground
+    # - 36 (~3.3cm) & 10 (~12cm): ultra-gentle soft pile-nap undulation
+    tuft_micro = tileable_fbm(S, S, 320, 320, 2, 0.62, 211)
+    tuft_fine = tileable_fbm(S, S, 192, 192, 2, 0.62, 207)
+    tuft_stipple = tileable_fbm(S, S, 112, 112, 2, 0.58, 204)
+    nap_soft = tileable_fbm(S, S, 36, 36, 2, 0.55, 214)
+    broad_nap = tileable_fbm(S, S, 10, 10, 3, 0.52, 205)
 
-    # True brownish-beige Berber carpet palette (slightly less saturated yellow than before,
-    # letting the low-CRI fluorescent lighting naturally cast OGLevel0's yellowish hue!)
-    dark_groove = np.array([0.345, 0.295, 0.205], dtype=np.float32)
-    mid_yarn = np.array([0.525, 0.460, 0.335], dtype=np.float32)
-    light_tip = np.array([0.615, 0.545, 0.405], dtype=np.float32)
-    fleck_col = np.array([0.415, 0.355, 0.245], dtype=np.float32)
+    # Fine commercial multi-tone heathered yarn flecks (3-6mm scale, subtle textile contrast)
+    fleck_dark_n = tileable_fbm(S, S, 256, 256, 2, 0.64, 208)
+    fleck_light_n = tileable_fbm(S, S, 224, 224, 2, 0.62, 219)
 
-    albedo = dark_groove[None, None, :] * (1.0 - tuft[:, :, None]) + mid_yarn[None, None, :] * tuft[:, :, None]
-    tip_mask = np.clip((tuft - 0.56) * 1.9 * tuft_med, 0.0, 1.0)
+    # Crisp per-pixel short fiber micro-fuzz (soft textile sheen break)
+    fiber_micro = rng.normal(0.0, 0.028, (S, S)).astype(np.float32)
+
+    tuft = np.clip(
+        tuft_micro * 0.42
+        + tuft_fine * 0.34
+        + tuft_stipple * 0.18
+        + nap_soft * 0.06,
+        0.0,
+        1.0,
+    )
+
+    # OGLevel0.jpg warm faded dusty-khaki / muted ochre-tan broadloom palette:
+    # Balanced R/G so cyan-tinted OG fluorescent rows yield authentic warm dusty tan (never cool concrete grey!)
+    # while staying noticeably more desaturated & brighter than dark amber-chocolate.
+    deep_tuft = np.array([0.468, 0.408, 0.278], dtype=np.float32)
+    mid_yarn = np.array([0.586, 0.518, 0.360], dtype=np.float32)
+    light_tip = np.array([0.648, 0.578, 0.412], dtype=np.float32)
+    dark_fleck = np.array([0.432, 0.376, 0.256], dtype=np.float32)
+    dusty_fleck = np.array([0.626, 0.560, 0.402], dtype=np.float32)
+
+    albedo = deep_tuft[None, None, :] * (1.0 - tuft[:, :, None]) + mid_yarn[None, None, :] * tuft[:, :, None]
+
+    # Soft dry yarn tips across fine isotropic tufts
+    tip_mask = np.clip((tuft - 0.55) * 1.95 * (0.55 + 0.45 * tuft_stipple), 0.0, 1.0)
     albedo = albedo * (1.0 - tip_mask[:, :, None]) + light_tip[None, None, :] * tip_mask[:, :, None]
 
-    # Subtle Berber darker yarn flecks
-    fleck_mask = np.clip((berber_fleck - 0.68) * 3.2, 0.0, 0.45)
-    albedo = albedo * (1.0 - fleck_mask[:, :, None]) + fleck_col[None, None, :] * fleck_mask[:, :, None]
+    # Fine tight commercial heather speckles (low-contrast textile flecking, zero coarse granite look)
+    dark_fleck_m = np.clip((fleck_dark_n - 0.65) * 2.8, 0.0, 0.34)
+    light_fleck_m = np.clip((fleck_light_n - 0.66) * 2.5, 0.0, 0.28)
+    albedo = albedo * (1.0 - dark_fleck_m[:, :, None]) + dark_fleck[None, None, :] * dark_fleck_m[:, :, None]
+    albedo = albedo * (1.0 - light_fleck_m[:, :, None]) + dusty_fleck[None, None, :] * light_fleck_m[:, :, None]
 
-    albedo *= (0.88 + 0.21 * traffic_mottle + 0.07 * (subtle_track - 0.5))[:, :, None]
-    albedo += fiber_micro[:, :, None] * 0.20
-    albedo = np.clip(albedo, 0.04, 0.85)
+    # Very subtle soft nap variation (keeps 1.2m tile seamlessly smooth & textile)
+    albedo *= (0.96 + 0.065 * broad_nap + 0.03 * (nap_soft - 0.5))[:, :, None]
+    albedo += fiber_micro[:, :, None] * 0.14
+    albedo = np.clip(albedo, 0.06, 0.88)
 
     height = (
-        tuft_fine * 0.42
-        + tuft_med * 0.26
-        + gentle_weave * 0.15
-        + traffic_mottle * 0.10
-        + fiber_micro * 0.17
+        tuft_micro * 0.38
+        + tuft_fine * 0.34
+        + tuft_stipple * 0.17
+        + nap_soft * 0.05
+        - dark_fleck_m * 0.04
+        + fiber_micro * 0.12
     )
-    normal = height_to_normal(height, strength=3.0)
-    roughness = np.clip(0.95 - tuft * 0.045 + (traffic_mottle - 0.5) * 0.05 + fiber_micro * 0.10, 0.86, 0.98)
-    ao = np.clip(0.65 + 0.35 * tuft + (tuft_med - 0.5) * 0.08, 0.48, 1.0)
+    normal = height_to_normal(height, strength=2.6)
+    # Authentic dry matte commercial broadloom roughness (zero oily/plastic sheen!)
+    roughness = np.clip(
+        0.968 - tuft * 0.028 + (broad_nap - 0.5) * 0.02 + fiber_micro * 0.07,
+        0.92,
+        0.99,
+    )
+    ao = np.clip(0.74 + 0.26 * tuft - dark_fleck_m * 0.05, 0.58, 1.0)
 
     save_rgb(albedo, "carpet_albedo.png")
     save_rgb(normal, "carpet_normal.png")
@@ -769,10 +787,10 @@ def generate_floor_contact_ao_decals() -> None:
     tint = np.array([1.0, 1.0, 1.0], dtype=np.float32)
 
     def ao_profile(dist_m: np.ndarray) -> np.ndarray:
-        t = np.clip(dist_m / 0.36, 0.0, 1.0)
-        # Tight 5cm carpet-tuck dark groove + silky 36cm hemisphere occlusion falloff
-        tuck = np.exp(-((dist_m / 0.048) ** 1.30)) * 0.56
-        hemi = ((1.0 - t) ** 2.35) * 0.44
+        t_outer = np.clip(dist_m / 0.22, 0.0, 1.0)
+        # Crisp 2-4.5cm carpet-tuck crevice right at wall insertion + clean compact outer falloff (zero wide muddy halo!)
+        tuck = np.exp(-((dist_m / 0.028) ** 1.35)) * 0.78
+        hemi = ((1.0 - t_outer) ** 2.80) * 0.22
         return np.clip(tuck + hemi, 0.0, 1.0)
 
     def save_rgba(alpha_arr: np.ndarray, name: str) -> None:

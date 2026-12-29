@@ -235,10 +235,12 @@ func _pack_troffer_prefab(path: String, root_name: String, variant: String) -> v
 
 		# 1. Primary fluorescent fixture light:
 		#    - Infinite OG maze uses 1 linear SHADOW_CUBE OmniLight3D at Y=-0.055m per troffer:
-		#      * Uses Godot 4's native OmniLight3D bias scale (shadow_bias=0.13, shadow_normal_bias=1.65)
-		#        to eliminate radial cube-depth shadow-acne rings on grazing walls without Peter-Panning.
-		#      * Wide PCF shadow_blur=3.80 (with TAA + Screen-Space Contact Shadows + FloorContactAO)
-		#        delivers creamy fluorescent floor penumbras & tight wall-base grounding at 120+ FPS @ 1080p / 60+ FPS @ 1600p!
+		#      * Physical PCSS (light_size=0.30, shadow_blur=1.05) yields crisp, dark photographic
+		#        wall-corner shadow roots (0-15cm) that naturally widen & feather into broad creamy
+		#        fluorescent diagonal penumbras across every doorway, partition & pillar in the world!
+		#      * Calibrated shadow_bias=0.08 & shadow_normal_bias=0.95 keep grazing walls free of
+		#        radial cube-depth acne rings while tightening floor-corner contact, bridged seamlessly
+		#        by crisp Screen-Space Contact Shadows (length=2, blur=0.30) + FloorContactAO skirts.
 		#    - Room 0 archive preserves its original dual AreaLight3D + BounceOmni baseline.
 		if is_og:
 			var main_omni := OmniLight3D.new()
@@ -247,7 +249,7 @@ func _pack_troffer_prefab(path: String, root_name: String, variant: String) -> v
 			main_omni.omni_range = 9.5
 			main_omni.omni_attenuation = 1.54
 			main_omni.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
-			main_omni.light_size = 0.0
+			main_omni.light_size = 0.30
 			if variant == "lit_og":
 				main_omni.light_color = Color(0.975, 0.976, 0.740, 1.0)
 				main_omni.light_energy = 1.98
@@ -259,11 +261,11 @@ func _pack_troffer_prefab(path: String, root_name: String, variant: String) -> v
 			main_omni.light_volumetric_fog_energy = 0.48 if not is_aged else 0.32
 			main_omni.light_specular = 0.85
 			main_omni.shadow_enabled = true
-			main_omni.shadow_bias = 0.13
-			main_omni.shadow_normal_bias = 1.65
-			main_omni.shadow_blur = 3.80
+			main_omni.shadow_bias = 0.08
+			main_omni.shadow_normal_bias = 0.95
+			main_omni.shadow_blur = 1.05
 			main_omni.shadow_contact_shadows_allow = true
-			main_omni.shadow_contact_shadows_blur = 0.55
+			main_omni.shadow_contact_shadows_blur = 0.30
 			main_omni.distance_fade_enabled = true
 			main_omni.distance_fade_begin = 30.0
 			main_omni.distance_fade_shadow = 31.0

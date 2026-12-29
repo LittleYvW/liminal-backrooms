@@ -6,7 +6,7 @@
 
 ## 1. 渲染器与底层资源上限基线（`project.godot`）
 
-- **渲染器画质基线**：Forward+（Windows D3D12）、16× 各向异性过滤、Soft Medium 软阴影滤波（`quality = 2`，配合 `TAA` 时间收敛与 `shadow_blur = 3.80` 宽柔边）、**Screen-Space Contact Shadows**（`surface_thickness = 0.065`）、**Multi-Bounce Occlusion**、**Full-Res SSAO**（`quality = 2`）+ **Half-Res SSIL**（`quality = 2`，2 轮模糊）+ **Half-Res Hi-Z SSR**（`48` 步）、**64³ VolumetricFog**（`temporal_reprojection_amount = 0.92`）、**TAA + Debanding**、Screen-Space Roughness Limiter、Low Bokeh + Jitter DoF、Software Occlusion Culling（`use_occlusion_culling = true`）、`reflection_size = 128`。
+- **渲染器画质基线**：Forward+（Windows D3D12）、16× 各向异性过滤、Soft Medium 软阴影滤波（`quality = 2`，配合 `TAA` 时间收敛与物理 PCSS `light_size = 0.30` / `shadow_blur = 1.05` 近实远虚柔边）、**Screen-Space Contact Shadows**（`shadow_length = 2`、`surface_thickness = 0.075`）、**Multi-Bounce Occlusion**、**Full-Res SSAO**（`quality = 2`）+ **Half-Res SSIL**（`quality = 2`，2 轮模糊）+ **Half-Res Hi-Z SSR**（`48` 步）、**64³ VolumetricFog**（`temporal_reprojection_amount = 0.92`）、**TAA + Debanding**、Screen-Space Roughness Limiter、Low Bokeh + Jitter DoF、Software Occlusion Culling（`use_occlusion_culling = true`）、`reflection_size = 128`。
 - **位置阴影图集扩容铁律（防止丢阴影穿墙/穿板与“抬头阴影才出来”）**：
   - `atlas_size = 8192`（16-bit），四象限细分必须配置为：
     - `atlas_quadrant_0_subdiv = 2`（4 槽 @ `2048×2048`）
@@ -26,7 +26,7 @@
 - **像素级深度遮挡间接光栈**：
   - **半分辨率 `SSIL`（双边上采样 + `TAA`）**：`radius = 5.8`、`intensity = 1.85`、`sharpness = 0.90`、`normal_rejection = 0.94` —— 严格依据深度缓冲在门洞与拐角产生真实低频黄墙溢色，零穿墙漏光、零横带。
   - **全分辨率稳定克制 `SSAO`**：`radius = 0.85`、`intensity = 1.65`、`power = 1.65`、`light_affect = 0.28`（切忌把 `SSAO` 推到极端强力去硬拉墙脚阴影，否则叠加 `multi_bounce_occlusion` 在俯仰角切换时会出现剧烈明暗跳变）。
-  - **半分辨率 `Hi-Z SSR`（配合 `TAA` 与粗糙地毯预滤波）**：`max_steps = 48`、`fade_in = 0.12`、`depth_tolerance = 0.18`，呈现潮湿地毯隐约反光。
+  - **半分辨率 `Hi-Z SSR`（配合 `TAA`）**：`max_steps = 48`、`fade_in = 0.12`、`depth_tolerance = 0.18`，用于扶手、踢脚/防撞条以及地毯稀疏潮湿核心的低掠射湿绒反光；地毯主体（约 `74%`）保持干燥高粗糙度（`0.92–0.99`、`SPECULAR = 0.05`）纯哑光，仅在二次羽化的稀疏潮湿核心柔和回落至湿绒缎面区间（`ROUGHNESS 0.50–0.74`、`SPECULAR ≤ 0.26`，保留 `76%` 短绒法线打散镜面感），呈现真实湿润绒面反光而无生硬积水水岸线。
   - **动态高光探针 `DynamicReflectionProbe`**：`size = 26×3.1×26m`、`max_distance = 22m`，跟随玩家跨约 `16m` 移动并 `UPDATE_ONCE`（避免每过一个区块都全量刷新导致帧抖动），**必须设为 `AMBIENT_DISABLED`（`ambient_color_energy = 0.0`）**，仅提供高光反射回退而不冲淡暗角阴影。
   - **极克制环境底噪**：暖橄榄黄 `ambient_light_energy = 0.056`（严格 `≤ 0.06`），确保无灯凹室深沉压抑但不死黑，仍可隐约辨认暗部壁纸与防撞条层次。
   - **色调映射与体积雾**：`AgX`（`exposure = 1.08`、`white = 7.2`、`contrast = 1.26`）；低密度 `VolumetricFog`（`density = 0.0068`、`length = 38.0`、`temporal_reprojection_amount = 0.92`）；高阈值微辉光（`hdr_threshold = 1.18`、`bloom = 0.075`）。
@@ -45,7 +45,7 @@
   ```glsl
   render_mode blend_mul, depth_draw_never, unshaded, cull_back, fog_disabled;
   ```
-  - `blend_mul` 直接正片叠底在已完成光影与 SSR 的地毯画面上，不破坏地毯法线与湿润高光；
+  - `blend_mul` 直接正片叠底在已完成光影的地毯画面上，通过紧贴墙根 `2–5cm` 的压缝暗线与干净收束的外缘衰减（`22cm` 归零、无宽灰晕）锁定墙脚接地，且不破坏地毯法线与短绒质感；
   - `fog_disabled` 防止 `VolumetricFog` 给 `vec3(1.0)` 外缘染出灰框；
   - 导入脚本对其关闭 `cast_shadow` 并将 `gi_mode` 设为 `GI_MODE_DISABLED`。
 
@@ -57,8 +57,8 @@
 
 1. **无限迷宫统一荧光主光源 `OmniLight3D`（`FluorescentMainLight`，`SHADOW_CUBE`）**：
    - 安装高度 `Y = -0.055m`（贴近灯罩平面并低于墙顶收边条底部）：利用余弦定律自然抑制紧邻吊顶矿棉板过曝，同时以 `90°` 无畸变线性立方体阴影（**严禁** `SHADOW_DUAL_PARABOLOID` 与大角度 `SpotLight3D`）彻底杜绝走廊弧形截光边、远墙顶沿暗带与大角度透视畸变，并将每灯盘阴影灯数减半。
-   - **阴影偏移与宽柔边铁律**：Godot 4 `OmniLight3D` 立方体阴影存储径向欧氏深度，**严禁**直接沿用 `AreaLight3D`/`SpotLight3D` 的极小 `shadow_bias`（`0.018–0.020` 会导致掠射前景墙出现 45° 斜向同心自阴影条纹）；必须采用 `shadow_bias = 0.13`、`shadow_normal_bias = 1.65` 彻底消除斜向自阴影，同时以 `shadow_blur = 3.80`（配合 `TAA` + `Screen-Space Contact Shadows` + `FloorContactAO`）在零 PCSS 开销下兼顾**地毯宽幅柔和荧光半影**与**墙脚紧实接地阴影**。
-   - 参数基线：正常 `energy = 1.98` / 老化 `1.15`，`omni_range = 9.5m`，`omni_attenuation = 1.54`，`light_size = 0.0`，`light_specular = 0.85`，`shadow_bias = 0.13`，`shadow_normal_bias = 1.65`，`shadow_blur = 3.80`，开启 Contact Shadows（`blur = 0.55`）与体积雾注入（`0.48` / `0.32`）。
+   - **阴影偏移与物理 PCSS 半影铁律**：Godot 4 `OmniLight3D` 立方体阴影存储径向欧氏深度，**严禁**直接沿用 `AreaLight3D`/`SpotLight3D` 的极小 `shadow_bias`（`0.018–0.020` 会导致掠射前景墙出现 45° 斜向同心自阴影条纹）；采用 `light_size = 0.30`、`shadow_bias = 0.08`、`shadow_normal_bias = 0.95`、`shadow_blur = 1.05` 配合 `TAA`、加长 **Screen-Space Contact Shadows**（`shadow_length = 2`、`blur = 0.30`）与 `FloorContactAO`（端头/转角略高于平墙的贴边压缝），在零自阴影条纹前提下同时实现**门洞墙角 `0–15cm` 紧实照片级暗角根**与**向外平滑扩张的荧光灯宽柔斜向半影**。
+   - 参数基线：正常 `energy = 1.98` / 老化 `1.15`，`omni_range = 9.5m`，`omni_attenuation = 1.54`，`light_size = 0.30`，`light_specular = 0.85`，`shadow_bias = 0.08`，`shadow_normal_bias = 0.95`，`shadow_blur = 1.05`，开启 Contact Shadows（`blur = 0.30`）与体积雾注入（`0.48` / `0.32`）。
    - 淡出：`distance_fade_begin = 30.0m`、`distance_fade_shadow = 31.0m`、`length = 6.0m`。
 2. **归档单房间双层基线（`mod_troffer_lit.tscn`）**：
    - 保留 `AreaLight3D`（`FluorescentAreaLight`，`energy = 5.2`、`area_range = 10.5m`）+ 吊顶补光 `OmniLight3D`（`FluorescentBounceLight`，`SHADOW_CUBE`，`energy = 0.88`）。

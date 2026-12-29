@@ -879,6 +879,7 @@ func _prepare_chunk_recipe(cc: Vector3i, epoch: int) -> Dictionary:
 			ceil_modes[Vector2i(3, 2)] = "vent"
 			ceil_rots[Vector2i(3, 2)] = 270.0
 			ceil_modes[Vector2i(0, 3)] = "aged"
+			ceil_modes[Vector2i(1, 5)] = "aged"
 			ceil_modes[Vector2i(4, 1)] = "lit"
 			ceil_modes[Vector2i(4, 3)] = "lit"
 			# Conservative occluder quads inside OG spawn full-height foreground & return walls
@@ -1717,14 +1718,14 @@ func _og_light_profile(entrance: bool) -> Texture2D:
 	if entrance:
 		gradient.offsets = PackedFloat32Array([0.0, 0.14, 0.21, 0.255, 0.31, 0.38, 0.48, 0.55, 1.0])
 		gradient.colors = PackedColorArray([
-			Color(1, 1, 1, 0.30), Color(1, 1, 1, 0.39), Color(1, 1, 1, 0.70),
+			Color(1, 0.99, 0.94, 0.36), Color(1, 0.99, 0.95, 0.44), Color(1, 1, 1, 0.70),
 			Color.WHITE, Color(1, 1, 1, 0.78), Color(1, 0.985, 0.935, 0.53),
 			Color(1, 0.97, 0.82, 0.22), Color(0.98, 0.96, 0.90, 0.08), Color(0.98, 0.96, 0.90, 0.08),
 		])
 	else:
 		gradient.offsets = PackedFloat32Array([0.0, 0.15, 0.245, 0.32, 0.40, 0.455, 0.500, 0.503, 0.508, 0.530, 0.62, 0.80, 1.0])
 		gradient.colors = PackedColorArray([
-			Color(1, 1, 1, 0.315), Color(1, 1, 1, 0.3575), Color(1, 0.98, 0.92, 0.215),
+			Color(1, 0.985, 0.92, 0.345), Color(1, 0.985, 0.925, 0.395), Color(1, 0.98, 0.915, 0.240),
 			Color(1, 0.98, 0.89, 0.1335), Color(1, 0.97, 0.885, 0.205),
 			Color(1, 0.97, 0.82, 0.1275), Color(1, 0.94, 0.78, 0.085),
 			Color(0.98, 0.95, 0.86, 0.14), Color(0.98, 0.96, 0.88, 0.21),
