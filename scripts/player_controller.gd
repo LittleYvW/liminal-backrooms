@@ -23,6 +23,8 @@ extends CharacterBody3D
 @export var opening_fov: float = 0.0
 @export var opening_pitch_deg: float = 0.0
 @export var opening_roll_deg: float = 0.0
+## Offset of the near-plane center, in units of the photographed frame height.
+@export var opening_lens_shift := Vector2.ZERO
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/Camera3D
@@ -47,8 +49,7 @@ func _ready() -> void:
 		_opening_yaw = rotation.y
 		_opening_weight = 1.0
 		camera_pivot.rotation_degrees.x = opening_pitch_deg
-		camera.rotation_degrees.z = opening_roll_deg
-		camera.fov = opening_fov
+		_set_opening_lens(_opening_weight)
 	_target_yaw = rotation.y
 	_current_yaw = rotation.y
 	_target_pitch = camera_pivot.rotation.x
@@ -56,7 +57,27 @@ func _ready() -> void:
 	floor_snap_length = 0.28
 	floor_constant_speed = true
 	floor_stop_on_slope = true
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if can_process():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _set_opening_lens(weight: float) -> void:
+	# Keep the vertical field fixed across aspect ratios. The optical center
+	# of the photograph is offset from the center of the 4:3 crop.
+	camera.fov = lerpf(_walk_fov, opening_fov, weight)
+	var roll := Basis(Vector3.BACK, deg_to_rad(opening_roll_deg) * weight)
+	if weight <= 0.0 or opening_lens_shift.is_zero_approx():
+		camera.frustum_offset = Vector2.ZERO
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		camera.basis = roll
+		return
+	var height := 2.0 * camera.near * tan(deg_to_rad(camera.fov) * 0.5)
+	var shift := opening_lens_shift * height * weight
+	camera.set_frustum(height, shift, camera.near, camera.far)
+	# Counter-rotate the shifted lens so the center ray follows the player's
+	# aim throughout the transition, including the first mouse movement.
+	var center_ray := Vector3(shift.x, shift.y, -camera.near)
+	camera.basis = roll * Basis.looking_at(center_ray).transposed()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -95,16 +116,16 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	# Keep the initial shot stable while idle. Ease out once, in proportion to
-	# actual travel or look input, without steering the player's aim.
+	# Ease out in proportion to actual travel or rotation. Retracing a step
+	# or glancing back never tightens the lens again.
 	if _opening_weight > 0.0:
 		var travel := global_position.distance_to(_opening_origin) / 2.4
 		var look := Vector2(_current_yaw - _opening_yaw, _current_pitch - deg_to_rad(opening_pitch_deg))
 		var progress := maxf(travel, look.length() / deg_to_rad(40.0))
 		var target_weight := 1.0 - smoothstep(0.0, 1.0, progress)
-		_opening_weight = move_toward(_opening_weight, minf(_opening_weight, target_weight), delta * 1.5)
-		camera.fov = lerpf(_walk_fov, opening_fov, _opening_weight)
-		camera.rotation_degrees.z = opening_roll_deg * _opening_weight
+		if target_weight < _opening_weight:
+			_opening_weight = move_toward(_opening_weight, target_weight, delta * 1.5)
+			_set_opening_lens(_opening_weight)
 
 	# Organic breathing + stride-synced subtle figure-8 headbob + gentle strafe roll
 	_breath_time += delta
@@ -113,8 +134,10 @@ func _physics_process(delta: float) -> void:
 	if horiz_speed > 0.08:
 		_bob_phase += delta * bob_freq * lerpf(0.65, 1.0, move_ratio) * TAU
 
-	var breath_y := sin(_breath_time * breath_freq * TAU) * breath_amp
-	var breath_pitch := cos(_breath_time * breath_freq * TAU) * deg_to_rad(0.08)
+	# Keep the photographed view still. Breathing fades in with the walking lens.
+	var breath_weight := 1.0 - _opening_weight
+	var breath_y := sin(_breath_time * breath_freq * TAU) * breath_amp * breath_weight
+	var breath_pitch := cos(_breath_time * breath_freq * TAU) * deg_to_rad(0.08) * breath_weight
 
 	var bob_y := sin(_bob_phase * 2.0) * bob_amp_y * move_ratio
 	var bob_x := cos(_bob_phase) * bob_amp_x * move_ratio

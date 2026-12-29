@@ -147,20 +147,12 @@ func _run() -> void:
 		quit(1)
 		return
 
-	# Capture opening photograph properties before detaching interactive controller
-	var open_fov: float = float(player.get("opening_fov"))
-	var open_pitch: float = float(player.get("opening_pitch_deg"))
-	var open_roll: float = float(player.get("opening_roll_deg"))
+	# Use the real opening lens from _ready(), without input or physics.
 	var walk_fov := camera.fov
-	player.set_script(null)
+	player.process_mode = Node.PROCESS_MODE_DISABLED
 	world.peripheral_shift_enabled = false
 	root.add_child(scene)
 	var init_ms := (Time.get_ticks_usec() - t0) / 1000.0
-
-	if open_fov > 0.0:
-		camera.fov = open_fov
-		pivot.rotation_degrees.x = open_pitch
-		camera.rotation_degrees.z = open_roll
 
 	var vp_rid := root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp_rid, true)
@@ -199,11 +191,11 @@ func _run() -> void:
 	var stats := _count_stats(world._chunks_root)
 	var lights := _count_lights(world)
 
-	# Capture optional A/B visual inspection shots before walking benchmark
+	# Restore a centered walking lens for all subsequent views.
+	camera.set_perspective(walk_fov, camera.near, camera.far)
+	camera.rotation_degrees = Vector3.ZERO
 	if not shot_dir.is_empty():
 		# 02: Low-pitch -45 deg wall-base contact shadow & damp carpet check
-		camera.fov = walk_fov
-		camera.rotation_degrees = Vector3.ZERO
 		player.position = Level0World.OG_START + Vector3(-0.35, 0.0, -1.6)
 		player.rotation_degrees = Vector3(0.0, 22.0, 0.0)
 		pivot.rotation_degrees = Vector3(-45.0, 0.0, 0.0)
@@ -229,8 +221,6 @@ func _run() -> void:
 		_save_shot(shot_dir, "04_stairwell.png")
 
 	# Streaming walk benchmark (120 frames across ~10 chunks along open West border column)
-	camera.fov = walk_fov
-	camera.rotation_degrees = Vector3.ZERO
 	player.rotation_degrees = Vector3.ZERO
 	pivot.rotation_degrees = Vector3(-4.0, 0.0, 0.0)
 	var step := Level0World.CELL * 0.5

@@ -42,7 +42,8 @@
 
 - **零界面纯净漫游**：默认无 HUD、无准星、无调试面板；音频与交互仅在明确需求时按需引入。
 - **相机与操控基线**（见 `scenes/player/player.tscn`、`scripts/player_controller.gd`）：
-  - 35mm 等效视角 `fov = 66°`，`near = 0.04m`，`far = 52m`，眼高 `1.62m`；
+  - 漫游视角 `fov = 66°`，`near = 0.04m`，`far = 52m`，眼高 `1.62m`。
+  - 无限主场景以偏轴镜头对齐 OG 照片，中央保留 4∶3 构图，宽屏左右延展。操作前保持静止。视角随离开出生点的距离或偏离初始朝向的角度逐步展开，达到 2.4 米或 40° 时回到 66° 漫游视角。折返时视角不会收窄。
   - 极克制远景光学景深（`dof_blur_far_distance = 15.0m`、`transition = 12.0m`、`amount = 0.018`）；
   - `WASD` 平滑加减速漫步（默认 `1.25 m/s`，`Shift` 快步 `2.25 m/s`）、指数阻尼鼠标视角、微弱呼吸起伏与步频联动微摆；
   - 楼梯丝滑攀爬参数：`floor_max_angle = 45°`、`floor_snap_length = 0.28`、`floor_constant_speed = true`、`floor_stop_on_slope = true`。

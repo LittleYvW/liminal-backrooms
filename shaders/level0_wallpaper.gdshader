@@ -18,9 +18,14 @@ uniform float story_height : hint_range(2.5, 6.0) = 3.60;
 uniform bool use_story_modulo = false;
 uniform bool has_baseboard = true;
 
-// Zero keeps the kit UVs. Cut-to-length runs specify the print width in metres.
-instance uniform float paper_width_m = 0.0;
+// Cut panels use a common repeat in metres, including the exposed endcaps.
+// Zero keeps the modular kit UVs and the original material response.
+instance uniform vec2 paper_size_m = vec2(0.0);
 instance uniform float print_contrast = 1.0;
+instance uniform vec3 paper_tint = vec3(1.0);
+// Linear tint (RGB) and specular scale (A) of a matte endcap return.
+instance uniform vec4 edge_finish = vec4(1.0);
+instance uniform bool chevron_print = false;
 
 group_uniforms world_weathering;
 uniform float macro_variation_strength : hint_range(0.0, 0.4) = 0.14;
@@ -30,19 +35,44 @@ uniform float ceiling_patina_strength : hint_range(0.0, 0.4) = 0.12;
 uniform float water_stain_strength : hint_range(0.0, 0.5) = 0.18;
 
 varying vec3 v_world_pos;
+varying vec4 v_paper_finish;
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	if (paper_width_m > 0.0) {
+	v_paper_finish = vec4(paper_tint, 1.0) * mix(vec4(1.0), edge_finish, abs(NORMAL.x));
+	if (paper_size_m.x > 0.0 && paper_size_m.y > 0.0) {
 		// On an axis-aligned wall only one horizontal coordinate changes.
-		UV = vec2((v_world_pos.x + v_world_pos.z) / paper_width_m, -v_world_pos.y / 1.2);
+		UV = vec2(v_world_pos.x + v_world_pos.z, -v_world_pos.y) / paper_size_m;
 	}
+}
+
+// Printed on the same embossed vinyl as the plain rolls. The two offset
+// chevrons repeat every 94 x 281 mm, with four beads along each margin.
+float chevron_ink(vec2 metres) {
+	vec2 repeat_uv = metres * vec2(10.62, 3.56) + vec2(1.056, 0.832);
+	vec2 footprint = fwidth(repeat_uv);
+	float u = abs(fract(repeat_uv.x) - 0.5);
+	float v = fract(repeat_uv.y + 0.5 * floor(repeat_uv.x));
+	float edge = 0.5 * (footprint.y + 0.44 * footprint.x);
+	float diagonal = v - u * 0.44;
+	float broad = 1.0 - smoothstep(0.023, 0.050 + edge, abs(diagonal - 0.165));
+	float fine = 1.0 - smoothstep(0.004, 0.020 + edge, abs(diagonal - 0.33));
+	float arrows = (broad + 0.72 * fine) * (1.0 - smoothstep(0.20, 0.30, u));
+	float rail = 1.0 - smoothstep(0.008, 0.028 + footprint.x * 0.5, abs(u - 0.37));
+	vec2 bead = vec2(0.5 - u, (fract(v * 4.0 + 0.15) - 0.5) * 0.51);
+	float beads = 1.0 - smoothstep(0.046, 0.12 + edge, length(bead));
+	float ink = min(1.0, arrows + 0.74 * rail + beads);
+	return mix(ink, 0.3, smoothstep(0.08, 0.23, max(footprint.x, footprint.y)));
 }
 
 void fragment() {
 	vec3 print_color = texture(albedo_tex, UV).rgb;
+	if (chevron_print) {
+		float ink = chevron_ink(vec2(v_world_pos.x + v_world_pos.z, -v_world_pos.y));
+		print_color *= mix(vec3(1.0), vec3(0.704, 0.693, 0.707), ink);
+	}
 	// Preserve the yellow stock while bringing out the fine printed lines.
-	vec3 base_albedo = mix(vec3(0.47, 0.40, 0.17), print_color, print_contrast) * albedo_tint;
+	vec3 base_albedo = mix(vec3(0.47, 0.40, 0.17), print_color, print_contrast) * albedo_tint * v_paper_finish.rgb;
 	float base_rough = texture(roughness_tex, UV).r * roughness_scale;
 	float base_ao = mix(1.0, texture(ao_tex, UV).r, ao_strength);
 
@@ -100,7 +130,8 @@ void fragment() {
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = normal_strength;
 	ROUGHNESS = clamp(base_rough - total_damp * 0.18 + ceil_patina * 0.12, 0.48, 0.97);
-	SPECULAR = mix(0.32, 0.46, total_damp);
+	ROUGHNESS = min(1.0, ROUGHNESS + (1.0 - v_paper_finish.a) * 0.30);
+	SPECULAR = mix(0.32, 0.46, total_damp) * v_paper_finish.a;
 	AO = clamp(base_ao * (1.0 - ceil_patina * 0.35) * (1.0 - carpet_crease * 0.35), 0.25, 1.0);
 	AO_LIGHT_AFFECT = 0.22;
 }

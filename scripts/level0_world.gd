@@ -28,8 +28,18 @@ const FLOOR_H := 3.60
 const PILLAR_W := 0.48
 const CHUNK_CELLS := 6
 const CHUNK_SIZE := CELL * CHUNK_CELLS # 14.40m
-const OG_START := Vector3(8.65, 0.0, 13.86)
+const OG_START := Vector3(8.697, 0.0, 13.529)
 const OG_BACK_BAY := Vector3i(0, 0, -1)
+# Endpoints on the wall centerlines, shared by the meshes and occluders.
+const OG_JAMB_SPLAY := 0.35
+const OG_LEFT_JAMB := Vector2(6.978 - OG_JAMB_SPLAY * HALF_WALL, 10.136)
+const OG_LEFT_START := OG_LEFT_JAMB - Vector2(2.0 * CELL + WALL_T, 0.0)
+const OG_RIGHT_JAMB := Vector2(8.690, 10.226)
+const OG_RETURN := Vector2(3.31, 2.94)
+# Leave a full tile of clearance below the third troffer.
+const OG_JOINT := Vector2(OG_RETURN.x + HALF_WALL, -0.60)
+const OG_RETURN_FOOT := Vector2(OG_RETURN.x, OG_JOINT.y + HALF_WALL)
+const OG_DIVIDER_END := Vector2(6.88, OG_JOINT.y)
 const OG_TROFFER_LIT := preload("res://scenes/modules/mod_troffer_og_lit.tscn")
 const OG_TROFFER_AGED := preload("res://scenes/modules/mod_troffer_og_aged.tscn")
 
@@ -72,6 +82,8 @@ var _scn_endcap_corridor: PackedScene
 var _scn_endcap_dropped: PackedScene
 var _scn_ceil_plain: PackedScene
 var _scn_ceil_lit: PackedScene
+var _og_entrance_profile: Texture2D
+var _og_row_profile: Texture2D
 
 # Authoritative wallpaper materials (4 OG patterns x [direct-to-carpet, with-baseboard] + rare flicker)
 var _wp_mats_direct: Array[Material] = []
@@ -109,6 +121,7 @@ var _dust: GPUParticles3D
 var _last_player_chunk := Vector3i(999999, 999999, 999999)
 var _last_light_cull_pos := Vector3(1e9, 1e9, 1e9)
 var _last_light_cull_fwd := Vector2(0.0, 0.0)
+var _last_light_cull_fov := 0.0
 var _lights_dirty := true
 var _shift_timer: float = 0.0
 var _elapsed: float = 0.0
@@ -185,6 +198,8 @@ func _load_assets() -> void:
 	_scn_endcap_dropped = load("res://scenes/modules/mod_wall_og_dropped_endcap.tscn")
 	_scn_ceil_plain = load("res://scenes/modules/mod_ceiling_plain_240.tscn")
 	_scn_ceil_lit = load("res://scenes/modules/mod_ceiling_og_lit_240.tscn")
+	_og_entrance_profile = _og_light_profile(true)
+	_og_row_profile = _og_light_profile(false)
 
 	_wp_mats_direct = [
 		load("res://materials/mat_wallpaper_arrow.tres"),
@@ -298,7 +313,8 @@ func _process(delta: float) -> void:
 	var cam_fwd := _get_camera_forward_xz()
 	var moved_far := _player.global_position.distance_squared_to(_last_light_cull_pos) > 0.36
 	var turned := cam_fwd.dot(_last_light_cull_fwd) < 0.9945
-	if _lights_dirty or chunk_changed or moved_far or turned:
+	var zoomed := _camera != null and absf(_camera.fov - _last_light_cull_fov) > 3.0
+	if _lights_dirty or chunk_changed or moved_far or turned or zoomed:
 		_lights_dirty = false
 		_update_all_chunk_lights(cur_chunk)
 
@@ -314,6 +330,9 @@ func _get_camera_forward_xz() -> Vector2:
 	var fwd := Vector3.FORWARD
 	if _camera != null:
 		fwd = -_camera.global_transform.basis.z
+		if _camera.projection == Camera3D.PROJECTION_FRUSTUM:
+			var offset := _camera.frustum_offset
+			fwd = _camera.global_basis * Vector3(offset.x, offset.y, -_camera.near).normalized()
 		var f2 := Vector2(fwd.x, fwd.z)
 		if f2.length_squared() > 0.01:
 			return f2.normalized()
@@ -558,6 +577,7 @@ func _update_all_chunk_lights(player_chunk: Vector3i) -> void:
 	var cam_fwd := _get_camera_forward_xz()
 	_last_light_cull_pos = p_pos
 	_last_light_cull_fwd = cam_fwd
+	_last_light_cull_fov = _camera.fov if _camera else 0.0
 	var pfy := player_chunk.y
 	var p_xz := Vector2(p_pos.x, p_pos.z)
 
@@ -853,11 +873,12 @@ func _prepare_chunk_recipe(cc: Vector3i, epoch: int) -> Dictionary:
 			ceil_modes[Vector2i(3, 2)] = "vent"
 			ceil_modes[Vector2i(0, 3)] = "aged"
 			ceil_modes[Vector2i(4, 1)] = "lit"
+			ceil_modes[Vector2i(4, 3)] = "lit"
 			# Conservative occluder quads inside OG spawn full-height foreground & return walls
-			_add_line_occluder(occ_quads, Vector2(1.82, 10.46), Vector2(6.94, 10.46), H)
-			_add_line_occluder(occ_quads, Vector2(8.66, 10.44), Vector2(12.58, 10.44), H)
-			_add_line_occluder(occ_quads, Vector2(2.24, 0.0), Vector2(3.71, 0.0), H)
-			_add_line_occluder(occ_quads, Vector2(3.55, HALF_WALL), Vector2(3.55, 3.30), H)
+			_add_line_occluder(occ_quads, OG_LEFT_START, OG_LEFT_JAMB, H)
+			_add_line_occluder(occ_quads, OG_RIGHT_JAMB, Vector2(12.58, OG_RIGHT_JAMB.y), H)
+			_add_line_occluder(occ_quads, Vector2(2.24, OG_JOINT.y), OG_JOINT, H)
+			_add_line_occluder(occ_quads, OG_RETURN_FOOT, OG_RETURN, H)
 		else:
 			for x in range(1, 5):
 				h_style[x][3] = WallStyle.CORRIDOR
@@ -1623,23 +1644,29 @@ func _populate_og_hero_overrides(
 ) -> void:
 	var fitted_bays: Dictionary = {}
 	if cc == Vector3i.ZERO:
-		_og_wall(root, Vector2(1.82, 10.46), Vector2(6.94, 10.46), WallStyle.BUMPER, WallPattern.DOTS)
-		_og_wall(root, Vector2(8.66, 10.44), Vector2(12.58, 10.44), WallStyle.CLEAN, WallPattern.ARROW, true, true, 0.55)
+		_og_wall(root, OG_LEFT_START, OG_LEFT_JAMB, WallStyle.BUMPER, WallPattern.DOTS)
+		_og_wall(root, OG_RIGHT_JAMB, Vector2(12.58, OG_RIGHT_JAMB.y), WallStyle.CLEAN, WallPattern.ARROW, true, true, 0.553)
+		_og_wall(root, Vector2(2.24, OG_JOINT.y), OG_JOINT, WallStyle.CORRIDOR, WallPattern.PLAIN, true, false)
+		_og_wall(root, OG_RETURN_FOOT, OG_RETURN, WallStyle.CORRIDOR, WallPattern.PLAIN, false)
+		_og_wall(root, OG_JOINT, OG_DIVIDER_END, WallStyle.DROPPED, WallPattern.STRIPES, false)
 
-		const RETURN_X := 3.55
-		const JOINT := Vector2(RETURN_X + HALF_WALL, 0)
-		_og_wall(root, Vector2(2.24, 0), JOINT, WallStyle.CORRIDOR, WallPattern.PLAIN, true, false)
-		_og_wall(root, Vector2(RETURN_X, HALF_WALL), Vector2(RETURN_X, 3.30), WallStyle.CORRIDOR, WallPattern.PLAIN, false)
-		_og_wall(root, JOINT, Vector2(3 * CELL, 0), WallStyle.DROPPED, WallPattern.STRIPES, false)
-
-		fitted_bays[Vector2i(2, 2)] = _og_ceiling(21.0, ^"Tile_1_1")
-		fitted_bays[Vector2i(2, 1)] = _og_ceiling(10.5, ^"Tile_2_1")
-		fitted_bays[Vector2i(2, 0)] = _og_ceiling(2.5, ^"Tile_2_1")
-		fitted_bays[Vector2i(3, 5)] = _og_ceiling(18.0)
+		fitted_bays[Vector2i(2, 2)] = _og_ceiling(21.5, ^"Tile_1_1", 6.4, 0.64)
+		fitted_bays[Vector2i(2, 1)] = _og_ceiling(21.6, ^"Tile_2_1")
+		fitted_bays[Vector2i(2, 0)] = _og_ceiling(1.6, ^"Tile_3_1")
+		var entrance := _og_ceiling(13.5)
+		entrance.rotation.y = PI
+		var entrance_lamp := _get_troffer_main_light(entrance.get_node("Troffer"))
+		if entrance_lamp is OmniLight3D:
+			entrance_lamp.light_projector = _og_entrance_profile
+			entrance_lamp.rotation.x = PI * 0.5
+			entrance_lamp.light_energy *= 2.35
+			entrance_lamp.light_color = Color(0.90, 1.0, 0.875)
+			entrance_lamp.light_volumetric_fog_energy = 0.065
+		fitted_bays[Vector2i(3, 5)] = entrance
 	else:
 		fitted_bays[Vector2i(2, 4)] = _og_ceiling(13.0, ^"Tile_0_1")
-		fitted_bays[Vector2i(2, 3)] = _og_ceiling(14.0)
-		fitted_bays[Vector2i(4, 4)] = _og_ceiling(20.0)
+		fitted_bays[Vector2i(2, 3)] = _og_ceiling(9.3)
+		fitted_bays[Vector2i(4, 4)] = _og_ceiling(14.3)
 
 	for key_raw in fitted_bays.keys():
 		var key: Vector2i = key_raw
@@ -1673,7 +1700,43 @@ func _disable_tile_shadows_recursive(node: Node) -> void:
 		_disable_tile_shadows_recursive(ch)
 
 
-func _og_ceiling(energy: float, slot := NodePath()) -> Node3D:
+func _og_light_profile(entrance: bool) -> Texture2D:
+	# Angular transmission of the diffuser, from straight down (0) through
+	# grazing (0.5) to straight up (1). The entrance lens spreads light onto
+	# the lower walls. The row has a narrow, warm lobe along the ceiling.
+	var gradient := Gradient.new()
+	if entrance:
+		gradient.offsets = PackedFloat32Array([0.0, 0.14, 0.21, 0.255, 0.31, 0.38, 0.48, 0.55, 1.0])
+		gradient.colors = PackedColorArray([
+			Color(1, 1, 1, 0.30), Color(1, 1, 1, 0.39), Color(1, 1, 1, 0.70),
+			Color.WHITE, Color(1, 1, 1, 0.78), Color(1, 0.985, 0.935, 0.53),
+			Color(1, 0.97, 0.82, 0.22), Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.02),
+		])
+	else:
+		gradient.offsets = PackedFloat32Array([0.0, 0.15, 0.245, 0.32, 0.40, 0.455, 0.499, 0.505, 0.512, 0.56, 1.0])
+		gradient.colors = PackedColorArray([
+			Color(1, 1, 1, 0.315), Color(1, 1, 1, 0.3575), Color(1, 0.98, 0.92, 0.215),
+			Color(1, 0.98, 0.89, 0.1335), Color(1, 0.97, 0.885, 0.205),
+			Color(1, 0.97, 0.82, 0.1275), Color(1, 0.94, 0.78, 0.07),
+			Color(1, 0.74, 0.36, 1.0), Color(1, 0.80, 0.46, 0.09),
+			Color(1, 0.94, 0.65, 0.0105), Color(1, 1, 1, 0),
+		])
+
+	# Omni projectors consume a panorama. Put the nadir on local +Z so the
+	# poles don't leave seams on the carpet. Reuse both maps across reloads.
+	const WIDTH := 256
+	const HEIGHT := WIDTH / 2
+	var profile := Image.create(WIDTH, HEIGHT, false, Image.FORMAT_RGBA8)
+	for y in HEIGHT:
+		var radius := sin(PI * (y + 0.5) / HEIGHT)
+		for x in WIDTH:
+			var cosine := -radius * cos(TAU * (x + 0.5) / WIDTH)
+			profile.set_pixel(x, y, gradient.sample(acos(cosine) / PI))
+	profile.generate_mipmaps()
+	return ImageTexture.create_from_image(profile)
+
+
+func _og_ceiling(energy: float, slot := NodePath(), reach := 9.5, diffuser_power := 0.95) -> Node3D:
 	var bay: Node3D
 	if slot.is_empty():
 		bay = _scn_ceil_lit.instantiate()
@@ -1690,25 +1753,32 @@ func _og_ceiling(energy: float, slot := NodePath()) -> Node3D:
 	var main_lt := _get_troffer_main_light(bay.get_node("Troffer"))
 	var bounce := bay.get_node_or_null("Troffer/FluorescentBounceLight") as OmniLight3D
 	if main_lt is OmniLight3D:
-		# Combine original AreaLight3D + warm BounceOmni(1.18 / 0.88) energy and hue into 1 shadow light
+		# Normalize the profiled beams without adding lights or shadow slots.
 		if slot.is_empty():
-			main_lt.light_energy = energy * 0.28 + 1.05
-			main_lt.light_color = Color(0.90, 0.995, 0.94).lerp(Color(0.955, 0.945, 0.675), 0.30)
+			main_lt.light_energy = energy * 0.26 + 0.85
+			main_lt.light_color = Color(0.937, 0.973, 0.76)
 		else:
 			var bounce_equiv := minf(0.55, energy * 0.06)
-			main_lt.light_energy = energy * 0.235 + bounce_equiv
-			main_lt.light_color = Color(0.90, 0.995, 0.94).lerp(Color(0.955, 0.945, 0.675), 0.18)
+			main_lt.light_projector = _og_row_profile
+			main_lt.rotation.x = PI * 0.5
+			# Bias the effective source along the 1.2 m diffuser, retaining
+			# the mounting height and the centered visible panel.
+			main_lt.position.z = 0.22
+			main_lt.light_energy = (energy * 0.25 + bounce_equiv) * 2.0
+			main_lt.omni_range = reach
+			main_lt.omni_attenuation = 0.87
+			main_lt.light_color = Color(0.85, 1.0, 0.965)
 	elif main_lt is SpotLight3D:
 		main_lt.light_energy = energy * 0.46
 		main_lt.light_color = Color(0.90, 0.995, 0.94)
 	else:
 		main_lt.light_energy = energy
 		main_lt.light_color = Color(0.90, 0.995, 0.94)
-	main_lt.light_volumetric_fog_energy = 0.18
+	main_lt.light_volumetric_fog_energy = 0.065 if main_lt.light_projector else 0.18
 	if bounce != null:
 		bounce.light_energy = 1.18 if slot.is_empty() else minf(0.88, energy * 0.11)
 	var diffuser := _find_first_mesh_instance(bay.get_node("Troffer/PrismaticDiffuser"))
-	diffuser.set_instance_shader_parameter("inst_flicker", 0.64)
+	diffuser.set_instance_shader_parameter("inst_flicker", 0.64 if slot.is_empty() else diffuser_power)
 	return bay
 
 
@@ -1726,44 +1796,93 @@ func _og_wall(root: Node3D, start: Vector2, finish: Vector2, style: int, pat: in
 	var run := Node3D.new()
 	run.position = Vector3(start.x, 0, start.y)
 	run.rotation.y = -(finish - start).angle()
-	root.add_child(run)
 
+	# The entrance chevrons are a two-weight print on plain stock.
+	var stock := WallPattern.PLAIN if pat == WallPattern.ARROW else pat
 	var length := start.distance_to(finish)
 	var cursor := 0.0
 	if cap_start:
-		var first := _spawn_endcap(style, pat)
+		var first := _spawn_endcap(style, stock)
 		first.position.x = HALF_WALL
 		first.rotation.y = PI
 		run.add_child(first)
 		cursor = HALF_WALL
 	if cap_end:
 		length -= HALF_WALL
-		var last := _spawn_endcap(style, pat)
+		var last := _spawn_endcap(style, stock)
 		last.position.x = length
 		run.add_child(last)
 
 	while length - cursor > 0.001:
 		var width := minf(CELL, length - cursor)
 		var outlet := outlet_offset >= cursor and outlet_offset < cursor + width
-		var panel := _spawn_wall_segment(style, pat, outlet)
+		var panel := _spawn_wall_segment(style, stock, outlet)
 		panel.position.x = cursor + width * 0.5
 		if outlet:
-			panel.get_node("OutletModel").position.x = outlet_offset - panel.position.x
+			var plate := panel.get_node("OutletModel") as Node3D
+			plate.position = Vector3(outlet_offset - panel.position.x, 0.353, HALF_WALL)
+			var outlet_mat := preload("res://materials/mat_outlet.tres").duplicate() as StandardMaterial3D
+			outlet_mat.albedo_color = Color(0.72, 0.70, 0.54)
+			_find_first_mesh_instance(plate).material_override = outlet_mat
 		_fit_wall_panel(panel, width)
 		run.add_child(panel)
 		cursor += width
 
-	var paper_width := 1.2
-	if pat == WallPattern.ARROW:
-		paper_width = 0.80
-	elif pat == WallPattern.STRIPES:
-		paper_width = 2.1
+	# The entrance rolls have different repeat lengths and ink colors. Keep
+	# these overrides on the cut runs only, never on the shared kit materials.
+	var repeat_m := Vector2(1.2, 1.2)
+	var contrast := 1.0
+	var tint := Vector3.ONE
+	match pat:
+		WallPattern.ARROW:
+			tint = Vector3(0.85, 0.87, 0.875)
+		WallPattern.DOTS:
+			repeat_m = Vector2(1.16, 1.62)
+			contrast = 0.78
+			tint = Vector3(1.28, 1.245, 1.10)
+		WallPattern.STRIPES:
+			repeat_m.x = 2.16
+			contrast = 2.15
+			tint = Vector3(1.35, 1.31, 1.30)
+		WallPattern.PLAIN:
+			tint = Vector3(1.03, 0.95, 0.80)
 	for model in run.find_children("*Model", "Node3D", true, false):
 		if model.name == &"WallModel" or model.name == &"EndcapModel":
 			var surface := _find_first_mesh_instance(model)
-			surface.set_instance_shader_parameter("paper_width_m", paper_width)
-			if pat == WallPattern.ARROW or pat == WallPattern.STRIPES:
-				surface.set_instance_shader_parameter("print_contrast", 1.9)
+			surface.set_instance_shader_parameter("paper_size_m", repeat_m)
+			surface.set_instance_shader_parameter("print_contrast", contrast)
+			surface.set_instance_shader_parameter("paper_tint", tint)
+			surface.set_instance_shader_parameter("chevron_print", pat == WallPattern.ARROW)
+			if model.name == &"EndcapModel" and pat == WallPattern.DOTS:
+				surface.set_instance_shader_parameter("edge_finish", Vector4(0.44, 0.446, 0.42, 0.32))
+	if finish == OG_LEFT_JAMB:
+		_splay_entrance_wall(run, start.distance_to(finish))
+	root.add_child(run)
+
+
+func _splay_entrance_wall(run: Node3D, length: float) -> void:
+	# Cut the reveals on a bias without changing the 32 cm wall depth. Apply
+	# the same cut to panel joins, cap seals and the carpet contact strips.
+	var cut := Basis.IDENTITY
+	cut.z.x = OG_JAMB_SPLAY
+	for body in run.find_children("*", "StaticBody3D", true, false):
+		body.free()
+	for panel: Node3D in run.get_children():
+		panel.transform = Transform3D(cut, Vector3.ZERO) * panel.transform
+
+	# Jolt boxes must stay orthogonal. A single hull follows the two angled ends.
+	var corners := PackedVector3Array()
+	for x in [0.0, length]:
+		for y in [0.0, H]:
+			for z in [-HALF_WALL, HALF_WALL]:
+				corners.append(cut * Vector3(x, y, z))
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = corners
+	var collision := CollisionShape3D.new()
+	collision.shape = hull
+	var body := StaticBody3D.new()
+	body.add_child(collision)
+	run.add_child(body)
 
 
 func _fit_wall_panel(panel: Node3D, width: float) -> void:

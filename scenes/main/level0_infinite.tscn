@@ -100,12 +100,12 @@ billboard_keep_scale = true
 material = SubResource("StandardMaterial3D_vy5ua")
 size = Vector2(0.007, 0.007)
 
-[node name="Level0Infinite" type="Node3D" unique_id=1848571158]
+[node name="Level0Infinite" type="Node3D" unique_id=1731022119]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=473547006]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1300370471]
 environment = SubResource("Environment_i74i2")
 
-[node name="DynamicReflectionProbe" type="ReflectionProbe" parent="." unique_id=947153303]
+[node name="DynamicReflectionProbe" type="ReflectionProbe" parent="." unique_id=1157187464]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 1.42, 7.2)
 intensity = 0.48
 max_distance = 22.0
@@ -116,8 +116,8 @@ enable_shadows = true
 ambient_mode = 0
 ambient_color_energy = 0.0
 
-[node name="AtmosphericDustMotes" type="GPUParticles3D" parent="." unique_id=68811735]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.65, 1.5, 13.86)
+[node name="AtmosphericDustMotes" type="GPUParticles3D" parent="." unique_id=1580024413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.697, 1.5, 13.529)
 amount = 240
 lifetime = 14.0
 preprocess = 10.0
@@ -125,12 +125,13 @@ visibility_aabb = AABB(-9, -1.6, -9, 18, 3.2, 18)
 process_material = SubResource("ParticleProcessMaterial_k7gb7")
 draw_pass_1 = SubResource("QuadMesh_q88gk")
 
-[node name="Player" type="CharacterBody3D" parent="." unique_id=576667897 instance=ExtResource("1_s40ge")]
-transform = Transform3D(0.9929655, 0, 0.11840397, 0, 1, 0, -0.11840397, 0, 0.9929655, 8.65, 0, 13.86)
+[node name="Player" type="CharacterBody3D" parent="." unique_id=1123890738 instance=ExtResource("1_s40ge")]
+transform = Transform3D(0.99160063, 0, 0.12933733, 0, 1, 0, -0.12933733, 0, 0.99160063, 8.697, 0, 13.529)
 script = ExtResource("2_vncuj")
-opening_fov = 44.0
-opening_pitch_deg = -9.65
-opening_roll_deg = 3.37
+opening_fov = 46.02
+opening_pitch_deg = -10.2328
+opening_roll_deg = 3.3152
+opening_lens_shift = Vector2(-0.123520836, -0.10289583)
 
-[node name="Level0World" type="Node3D" parent="." unique_id=168025157]
+[node name="Level0World" type="Node3D" parent="." unique_id=2063335257]
 script = ExtResource("3_77jmi")

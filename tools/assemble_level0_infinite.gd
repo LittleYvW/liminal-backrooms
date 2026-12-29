@@ -134,13 +134,14 @@ func _init() -> void:
 	# ------------------------------------------------------------------
 	var player: Node3D = scn_player.instantiate()
 	player.name = "Player"
-	# Fit the 640x480 OGLevel0.jpg jambs and four light centers at 1.62 m eye height.
-	# KEEP_HEIGHT lets widescreen extend the photograph on either side.
+	# Solve the two jambs, outlet and four light centers in OGLevel0.jpg at
+	# 1.62 m eye height. KEEP_HEIGHT extends the 640x480 crop on wider screens.
 	player.position = world_script.OG_START
-	player.rotation_degrees.y = 6.8
-	player.set("opening_fov", 44.0)
-	player.set("opening_pitch_deg", -9.65)
-	player.set("opening_roll_deg", 3.37)
+	player.rotation_degrees.y = 7.4313
+	player.set("opening_fov", 46.02)
+	player.set("opening_pitch_deg", -10.2328)
+	player.set("opening_roll_deg", 3.3152)
+	player.set("opening_lens_shift", Vector2(-59.29, -49.39) / 480.0)
 	root.add_child(player)
 
 	# ------------------------------------------------------------------

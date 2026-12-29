@@ -55,6 +55,12 @@ godot --path .
 | 远端灯盘亮白但下方走廊全黑 | 检查是否出现未错位的超长直通道（`_get_border_*_solid` 奇偶互斥）或 `AreaLight3D` `distance_fade_begin` 小于最大直线视距 |
 | 深入迷宫后新墙体穿模 | 检查控制台 Jolt `max_bodies` 是否触发上限（须 `≥ 32768`）及 `ACTIVE_RADIUS_ADJ_FLOOR` 是否过大 |
 
+### OG 开场镜头回归
+
+`godot --headless --path . --fixed-fps 60 --script res://tests/level0_opening.gd`
+
+在 4∶3 和 16∶9 视口中，将实际场景的两侧墙脚、隔断、插座和四盏灯投影到中央 640×480 画幅。各点与 OG 标记的距离须在 3 像素以内。另测静止取景、斜切墙端碰撞、轻点前进后停住、持续移动和折返时的视角变化。材质与明暗请用下方实机截图对照原图。
+
 ### Windows D3D12 黑屏回归
 
 `godot --path . --resolution 640x360 --script res://tests/level0_streaming.gd`
