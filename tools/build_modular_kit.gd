@@ -363,25 +363,25 @@ func _pack_ceiling_bay_prefab(path: String, root_name: String, mode: String) -> 
 			for z_half_idx in range(2):
 				var zh := -0.90 if z_half_idx == 0 else 0.90
 				var th := _inst_glb("res://assets/models/ceiling_tile_60x60.glb", "TileHalf_%d" % z_half_idx)
-				th.position = Vector3(x_centers[ix], 0.0045, zh)
+				th.position = Vector3(x_centers[ix], 0.0020, zh)
 				root.add_child(th)
 		elif mode == "vent" and ix == 2:
 			# Bay ix=2 (x = +0.30): South half is normal 60x120 tile, North half split into 60x60 HVAC vent + 60x60 tile
 			var tm_s := _inst_glb("res://assets/models/ceiling_tile_60x120.glb", "Tile_2_1")
-			tm_s.position = Vector3(x_centers[ix], 0.0045, 0.60)
+			tm_s.position = Vector3(x_centers[ix], 0.0020, 0.60)
 			root.add_child(tm_s)
 
 			var vent := _inst_glb("res://assets/models/ceiling_hvac_60x60.glb", "HvacVent")
-			vent.position = Vector3(x_centers[ix], 0.003, -0.90)
+			vent.position = Vector3(x_centers[ix], 0.0020, -0.90)
 			root.add_child(vent)
 
 			var th_m := _inst_glb("res://assets/models/ceiling_tile_60x60.glb", "TileHalfVent")
-			th_m.position = Vector3(x_centers[ix], 0.0045, -0.30)
+			th_m.position = Vector3(x_centers[ix], 0.0020, -0.30)
 			root.add_child(th_m)
 		else:
 			for iz in range(2):
 				var tm := _inst_glb("res://assets/models/ceiling_tile_60x120.glb", "Tile_%d_%d" % [ix, iz])
-				tm.position = Vector3(x_centers[ix], 0.0045, z_centers[iz])
+				tm.position = Vector3(x_centers[ix], 0.0020, z_centers[iz])
 				if mode == "sag" and ix == 2 and iz == 1:
 					tm.position = Vector3(x_centers[ix] + 0.008, 0.014, z_centers[iz] - 0.010)
 					tm.rotation_degrees = Vector3(1.1, 0.4, -1.7)

@@ -1,10 +1,11 @@
-[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
 
 [ext_resource type="Shader" path="res://shaders/level0_ceiling_tile.gdshader" id="1_sh"]
 [ext_resource type="Texture2D" path="res://assets/textures/ceiling_tile_albedo.png" id="2_alb"]
 [ext_resource type="Texture2D" path="res://assets/textures/ceiling_tile_normal.png" id="3_nrm"]
 [ext_resource type="Texture2D" path="res://assets/textures/ceiling_tile_roughness.png" id="4_rgh"]
 [ext_resource type="Texture2D" path="res://assets/textures/ceiling_tile_ao.png" id="5_ao"]
+[ext_resource type="Texture2D" path="res://assets/textures/organic_mask.png" id="6_org"]
 
 [resource]
 render_priority = 0
@@ -13,7 +14,13 @@ shader_parameter/albedo_tex = ExtResource("2_alb")
 shader_parameter/normal_tex = ExtResource("3_nrm")
 shader_parameter/roughness_tex = ExtResource("4_rgh")
 shader_parameter/ao_tex = ExtResource("5_ao")
-shader_parameter/albedo_tint = Color(0.99, 0.97, 0.90, 1)
-shader_parameter/normal_strength = 0.36
-shader_parameter/per_tile_tint_variance = 0.038
-shader_parameter/water_ring_chance = 0.13
+shader_parameter/organic_mask_tex = ExtResource("6_org")
+shader_parameter/albedo_tint = Color(0.98, 0.96, 0.90, 1)
+shader_parameter/normal_strength = 0.56
+shader_parameter/per_tile_tint_variance = 0.022
+shader_parameter/macro_patina_strength = 0.04
+shader_parameter/water_ring_chance = 0.04
+shader_parameter/bounce_strength = 0.112
+shader_parameter/bounce_tint = Color(0.98, 0.915, 0.62, 1)
+shader_parameter/direct_strength = 0.02
+shader_parameter/prox_tame_strength = 0.68

@@ -9,41 +9,41 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_bp6re"]
 size = Vector3(2.4, 0.32, 2.4)
 
-[node name="ModCeilingOgVent240" type="Node3D" unique_id=1034488910]
+[node name="ModCeilingOgVent240" type="Node3D" unique_id=2024301385]
 
-[node name="TBarGrid" type="Node3D" parent="." unique_id=659132863 instance=ExtResource("1_6ar2i")]
+[node name="TBarGrid" type="Node3D" parent="." unique_id=2146572566 instance=ExtResource("1_6ar2i")]
 
 [node name="AirtightPlenum" type="Node3D" parent="." unique_id=1494018742 instance=ExtResource("2_t8ieg")]
 
-[node name="Tile_0_0" type="Node3D" parent="." unique_id=1667033121 instance=ExtResource("3_84ycu")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.0045, -0.6)
+[node name="Tile_0_0" type="Node3D" parent="." unique_id=1253099253 instance=ExtResource("3_84ycu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.002, -0.6)
 
-[node name="Tile_0_1" type="Node3D" parent="." unique_id=956324680 instance=ExtResource("3_84ycu")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.0045, 0.6)
+[node name="Tile_0_1" type="Node3D" parent="." unique_id=283742001 instance=ExtResource("3_84ycu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.002, 0.6)
 
-[node name="Tile_1_0" type="Node3D" parent="." unique_id=1824145594 instance=ExtResource("3_84ycu")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.0045, -0.6)
+[node name="Tile_1_0" type="Node3D" parent="." unique_id=351424806 instance=ExtResource("3_84ycu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.002, -0.6)
 
-[node name="Tile_1_1" type="Node3D" parent="." unique_id=1546995981 instance=ExtResource("3_84ycu")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.0045, 0.6)
+[node name="Tile_1_1" type="Node3D" parent="." unique_id=2044383875 instance=ExtResource("3_84ycu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.002, 0.6)
 
-[node name="Tile_2_1" type="Node3D" parent="." unique_id=814636695 instance=ExtResource("3_84ycu")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.0045, 0.6)
+[node name="Tile_2_1" type="Node3D" parent="." unique_id=1551629047 instance=ExtResource("3_84ycu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.002, 0.6)
 
-[node name="HvacVent" type="Node3D" parent="." unique_id=47536218 instance=ExtResource("4_wcjp4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.003, -0.9)
+[node name="HvacVent" type="Node3D" parent="." unique_id=260489014 instance=ExtResource("4_wcjp4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.002, -0.9)
 
-[node name="TileHalfVent" type="Node3D" parent="." unique_id=505122965 instance=ExtResource("5_6mluv")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.0045, -0.3)
+[node name="TileHalfVent" type="Node3D" parent="." unique_id=2018872238 instance=ExtResource("5_6mluv")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.002, -0.3)
 
-[node name="Tile_3_0" type="Node3D" parent="." unique_id=671134073 instance=ExtResource("3_84ycu")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.0045, -0.6)
+[node name="Tile_3_0" type="Node3D" parent="." unique_id=79882671 instance=ExtResource("3_84ycu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.002, -0.6)
 
-[node name="Tile_3_1" type="Node3D" parent="." unique_id=1733948387 instance=ExtResource("3_84ycu")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.0045, 0.6)
+[node name="Tile_3_1" type="Node3D" parent="." unique_id=1070022738 instance=ExtResource("3_84ycu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.002, 0.6)
 
-[node name="CeilingCollider" type="StaticBody3D" parent="." unique_id=1407702622]
+[node name="CeilingCollider" type="StaticBody3D" parent="." unique_id=2069215938]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CeilingCollider" unique_id=956964900]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CeilingCollider" unique_id=1600156670]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
 shape = SubResource("BoxShape3D_bp6re")

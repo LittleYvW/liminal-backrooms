@@ -9,41 +9,41 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_7sddj"]
 size = Vector3(2.4, 0.32, 2.4)
 
-[node name="ModCeilingUnlit240" type="Node3D" unique_id=576010145]
+[node name="ModCeilingUnlit240" type="Node3D" unique_id=1483966978]
 
-[node name="TBarGrid" type="Node3D" parent="." unique_id=442674415 instance=ExtResource("1_ijaf4")]
+[node name="TBarGrid" type="Node3D" parent="." unique_id=1824470465 instance=ExtResource("1_ijaf4")]
 
 [node name="AirtightPlenum" type="Node3D" parent="." unique_id=1494018742 instance=ExtResource("2_pljim")]
 
-[node name="Tile_0_0" type="Node3D" parent="." unique_id=1667033121 instance=ExtResource("3_tpf5e")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.0045, -0.6)
+[node name="Tile_0_0" type="Node3D" parent="." unique_id=1253099253 instance=ExtResource("3_tpf5e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.002, -0.6)
 
-[node name="Tile_0_1" type="Node3D" parent="." unique_id=380414119 instance=ExtResource("3_tpf5e")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.0045, 0.6)
+[node name="Tile_0_1" type="Node3D" parent="." unique_id=83059861 instance=ExtResource("3_tpf5e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.002, 0.6)
 
-[node name="Troffer" type="Node3D" parent="." unique_id=1255144045 instance=ExtResource("4_hnqc2")]
+[node name="Troffer" type="Node3D" parent="." unique_id=1595732274 instance=ExtResource("4_hnqc2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.002, 0)
 
-[node name="TileHalf_0" type="Node3D" parent="." unique_id=505122965 instance=ExtResource("5_175pf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.0045, -0.9)
+[node name="TileHalf_0" type="Node3D" parent="." unique_id=2018872238 instance=ExtResource("5_175pf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.002, -0.9)
 
-[node name="TileHalf_1" type="Node3D" parent="." unique_id=974535989 instance=ExtResource("5_175pf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.0045, 0.9)
+[node name="TileHalf_1" type="Node3D" parent="." unique_id=55951139 instance=ExtResource("5_175pf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.002, 0.9)
 
-[node name="Tile_2_0" type="Node3D" parent="." unique_id=1501301681 instance=ExtResource("3_tpf5e")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.0045, -0.6)
+[node name="Tile_2_0" type="Node3D" parent="." unique_id=1239541484 instance=ExtResource("3_tpf5e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.002, -0.6)
 
-[node name="Tile_2_1" type="Node3D" parent="." unique_id=261275020 instance=ExtResource("3_tpf5e")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.0045, 0.6)
+[node name="Tile_2_1" type="Node3D" parent="." unique_id=1522786129 instance=ExtResource("3_tpf5e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.002, 0.6)
 
-[node name="Tile_3_0" type="Node3D" parent="." unique_id=1446441624 instance=ExtResource("3_tpf5e")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.0045, -0.6)
+[node name="Tile_3_0" type="Node3D" parent="." unique_id=1283932587 instance=ExtResource("3_tpf5e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.002, -0.6)
 
-[node name="Tile_3_1" type="Node3D" parent="." unique_id=1709272853 instance=ExtResource("3_tpf5e")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.0045, 0.6)
+[node name="Tile_3_1" type="Node3D" parent="." unique_id=392093617 instance=ExtResource("3_tpf5e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.002, 0.6)
 
-[node name="CeilingCollider" type="StaticBody3D" parent="." unique_id=1445003289]
+[node name="CeilingCollider" type="StaticBody3D" parent="." unique_id=283689146]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CeilingCollider" unique_id=131671848]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CeilingCollider" unique_id=1113485210]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
 shape = SubResource("BoxShape3D_7sddj")

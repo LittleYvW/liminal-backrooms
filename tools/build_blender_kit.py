@@ -502,11 +502,31 @@ class MeshBuilder:
                 mat_name,
             )
 
-    def finish(self, collection: bpy.types.Collection, zoo_loc: tuple[float, float, float]) -> bpy.types.Object:
+    def finish(
+        self,
+        collection: bpy.types.Collection,
+        zoo_loc: tuple[float, float, float],
+        downward_normals: bool = False,
+    ) -> bpy.types.Object:
         mesh = bpy.data.meshes.new(self.name)
         self.bm.normal_update()
         self.bm.to_mesh(mesh)
         self.bm.free()
+
+        if downward_normals:
+            # Keep horizontal ceiling faces exact while tilting sub-2mm vertical flange/rim
+            # lips ~99.99% downward so grazing overhead lights never cause 47x sub-pixel white
+            # aliasing sparkles, while retaining non-degenerate MikkTSpace tangents.
+            loop_normals = []
+            for poly in mesh.polygons:
+                fn = poly.normal
+                if abs(fn.z) < 0.5:
+                    n = Vector((fn.x * 0.01, fn.y * 0.01, -1.0)).normalized()
+                else:
+                    n = fn.copy()
+                for _ in poly.loop_indices:
+                    loop_normals.append(n)
+            mesh.normals_split_custom_set(loop_normals)
 
         for mat_name in self.mat_slots:
             mesh.materials.append(self.all_mats[mat_name])
@@ -817,9 +837,9 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
     mb.add_box((0, -0.161, 0), (WALL_L, 0.32, WALL_L), "mat_plenum_black", 1.0)
     mb.finish(col, (0.0, 0.0, 3.6))
 
-    # 7. ceiling_tbar_240 (slim matte commercial T-bar flange matching OGLevel0's flush drop ceiling!)
+    # 7. ceiling_tbar_240 (slim flush painted off-white commercial T-bar matching OGLevel0!)
     mb = MeshBuilder("ceiling_tbar_240", mats)
-    flange_w, flange_h, web_w, web_h = 0.022, 0.0025, 0.005, 0.024
+    flange_w, flange_h, web_w, web_h = 0.020, 0.0015, 0.005, 0.024
     for ix in range(5):
         xp = -1.2 + ix * 0.60
         fw = flange_w if (0 < ix < 4) else flange_w * 0.5
@@ -832,7 +852,7 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
         zs = fw * 0.5 if iz == 0 else (-fw * 0.5 if iz == 2 else 0.0)
         mb.add_box((0, flange_h * 0.5, zp + zs), (WALL_L, flange_h, fw), "mat_tbar", 0.5)
         mb.add_box((0, flange_h + web_h * 0.5, zp + zs), (WALL_L, web_h, web_w), "mat_tbar", 0.5)
-    mb.finish(col, (3.6, 0.0, 3.6))
+    mb.finish(col, (3.6, 0.0, 3.6), downward_normals=True)
 
     # 8. ceiling_tbar_centered_240
     mb = MeshBuilder("ceiling_tbar_centered_240", mats)
@@ -855,39 +875,42 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
     for z_tr in (-0.60, 0.60):
         mb.add_box((-0.30, flange_h * 0.5, z_tr), (0.60, flange_h, flange_w), "mat_tbar", 0.5)
         mb.add_box((-0.30, flange_h + web_h * 0.5, z_tr), (0.60, web_h, web_w), "mat_tbar", 0.5)
-    mb.finish(col, (7.2, 0.0, 3.6))
+    mb.finish(col, (7.2, 0.0, 3.6), downward_normals=True)
 
     # 9. ceiling_plenum_240
     mb = MeshBuilder("ceiling_plenum_240", mats)
     mb.add_box((0, 0.26 + 0.175, 0), (WALL_L, 0.35, WALL_L), "mat_plenum_black", 1.0)
     mb.finish(col, (10.8, 0.0, 3.6))
 
-    # 10 & 11. ceiling_tile_60x120 & ceiling_tile_60x60
-    for name, sx, sz, zx in (("ceiling_tile_60x120", 0.576, 1.176, 0.0), ("ceiling_tile_60x60", 0.576, 0.576, 1.8)):
+    # 10 & 11. ceiling_tile_60x120 & ceiling_tile_60x60 (1:1 physical texel density on both 60x120 and 60x60!)
+    for name, sx, sz, v_max, zx in (
+        ("ceiling_tile_60x120", 0.592, 1.192, 1.0, 0.0),
+        ("ceiling_tile_60x60", 0.592, 0.592, 0.5, 1.8),
+    ):
         mb = MeshBuilder(name, mats)
         th = 0.018
         hxt, hzt = sx * 0.5, sz * 0.5
-        mb.add_quad((-hxt, 0, -hzt), (hxt, 0, -hzt), (hxt, 0, hzt), (-hxt, 0, hzt), (0, 0), (1, 0), (1, 1), (0, 1), "mat_ceiling_tile")
-        mb.add_quad((-hxt, th, hzt), (hxt, th, hzt), (hxt, th, -hzt), (-hxt, th, -hzt), (0, 0), (1, 0), (1, 1), (0, 1), "mat_ceiling_tile")
+        mb.add_quad((-hxt, 0, -hzt), (hxt, 0, -hzt), (hxt, 0, hzt), (-hxt, 0, hzt), (0, 0), (1, 0), (1, v_max), (0, v_max), "mat_ceiling_tile")
+        mb.add_quad((-hxt, th, hzt), (hxt, th, hzt), (hxt, th, -hzt), (-hxt, th, -hzt), (0, 0), (1, 0), (1, v_max), (0, v_max), "mat_ceiling_tile")
         mb.add_quad((-hxt, 0, hzt), (hxt, 0, hzt), (hxt, th, hzt), (-hxt, th, hzt), (0, 0), (1, 0), (1, 0.05), (0, 0.05), "mat_ceiling_tile")
         mb.add_quad((hxt, 0, -hzt), (-hxt, 0, -hzt), (-hxt, th, -hzt), (hxt, th, -hzt), (0, 0), (1, 0), (1, 0.05), (0, 0.05), "mat_ceiling_tile")
         mb.add_quad((hxt, 0, hzt), (hxt, 0, -hzt), (hxt, th, -hzt), (hxt, th, hzt), (0, 0), (1, 0), (1, 0.05), (0, 0.05), "mat_ceiling_tile")
         mb.add_quad((-hxt, 0, -hzt), (-hxt, 0, hzt), (-hxt, th, hzt), (-hxt, th, -hzt), (0, 0), (1, 0), (1, 0.05), (0, 0.05), "mat_ceiling_tile")
         mb.finish(col, (zx, 0.0, 6.8))
 
-    # 12. troffer_housing (sleek flush commercial white troffer trim matching OGLevel0!)
+    # 12. troffer_housing (sleek flush commercial white troffer trim overlapping onto T-bar flange!)
     mb = MeshBuilder("troffer_housing", mats)
-    sx, sz, fw, fh = 0.578, 1.178, 0.018, 0.005
+    sx, sz, fw, fh = 0.586, 1.186, 0.015, 0.0042
     hxt, hzt = sx * 0.5, sz * 0.5
     mb.add_box((-hxt + fw * 0.5, fh * 0.5, 0), (fw, fh, sz), "mat_tbar", 0.5)
     mb.add_box((hxt - fw * 0.5, fh * 0.5, 0), (fw, fh, sz), "mat_tbar", 0.5)
     mb.add_box((0, fh * 0.5, -hzt + fw * 0.5), (sx - fw * 2.0, fh, fw), "mat_tbar", 0.5)
     mb.add_box((0, fh * 0.5, hzt - fw * 0.5), (sx - fw * 2.0, fh, fw), "mat_tbar", 0.5)
     mb.add_box((0, 0.048, 0), (sx, 0.014, sz), "mat_tbar", 0.5)
-    mb.finish(col, (3.6, 0.0, 6.8))
+    mb.finish(col, (3.6, 0.0, 6.8), downward_normals=True)
 
     # 13, 14, 15. troffer diffusers (lit, unlit, aged)
-    hxd, hzd = 0.544 * 0.5, 1.144 * 0.5
+    hxd, hzd = 0.556 * 0.5, 1.156 * 0.5
     for d_name, d_mat, dx in (
         ("troffer_diffuser", "mat_troffer_lit", 5.4),
         ("troffer_diffuser_unlit", "mat_troffer_unlit", 6.6),
@@ -994,9 +1017,9 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
 
     # 23. ceiling_hvac_60x60 (3D stepped commercial 4-way ceiling HVAC diffuser + recessed dark duct box)
     mb = MeshBuilder("ceiling_hvac_60x60", mats)
-    s_v = 0.576
+    s_v = 0.592
     hv = s_v * 0.5
-    # Recessed textured louver diffuser pane facing down (-Y)
+    # Recessed textured louver diffuser pane facing down (-Y), seating onto T-bar flange
     mb.add_quad((-hv, 0.002, -hv), (hv, 0.002, -hv), (hv, 0.002, hv), (-hv, 0.002, hv), (0, 0), (1, 0), (1, 1), (0, 1), "mat_hvac_vent")
     # 3D stepped metallic outer lip + 2 concentric physical louver rings for genuine close-up silhouette!
     for ring_half, ring_w, y_drop in ((0.282, 0.028, 0.008), (0.195, 0.018, 0.005), (0.112, 0.014, 0.003)):
@@ -1025,7 +1048,7 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
     # Extra 0.60m cross-tee splitting bay (ix=2, x=+0.30) at z=-0.60 for square HVAC diffuser
     mb.add_box((0.30, flange_h * 0.5, -0.60), (0.60, flange_h, flange_w), "mat_tbar", 0.5)
     mb.add_box((0.30, flange_h + web_h * 0.5, -0.60), (0.60, web_h, web_w), "mat_tbar", 0.5)
-    mb.finish(col, (5.2, 0.0, 14.0))
+    mb.finish(col, (5.2, 0.0, 14.0), downward_normals=True)
 
     # 25. wall_og_plain_no_bumper_240 (clean seamless wall with no bumper rail, useful for tight corners/stairs)
     mb = MeshBuilder("wall_og_clean_240", mats)

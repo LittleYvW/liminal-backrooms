@@ -854,6 +854,12 @@ func _prepare_chunk_recipe(cc: Vector3i, epoch: int) -> Dictionary:
 	var allow_flicker_roll := false
 
 	if is_og_hero:
+		# Align drop-ceiling bays with the 90-deg transverse OG troffer row so
+		# T-bar grid seams stay continuous across bay boundaries.
+		for lx in range(CHUNK_CELLS):
+			for lz in range(CHUNK_CELLS):
+				ceil_rots[Vector2i(lx, lz)] = 90.0
+
 		var north := _get_border_h_solid(cc.x, cc.y, cc.z)
 		var west := _get_border_v_solid(cc.x, cc.y, cc.z)
 		for i in range(CHUNK_CELLS):
@@ -871,6 +877,7 @@ func _prepare_chunk_recipe(cc: Vector3i, epoch: int) -> Dictionary:
 			for fk in [Vector2i(2, 2), Vector2i(2, 1), Vector2i(2, 0), Vector2i(3, 5)]:
 				fitted_keys[fk] = true
 			ceil_modes[Vector2i(3, 2)] = "vent"
+			ceil_rots[Vector2i(3, 2)] = 270.0
 			ceil_modes[Vector2i(0, 3)] = "aged"
 			ceil_modes[Vector2i(4, 1)] = "lit"
 			ceil_modes[Vector2i(4, 3)] = "lit"
@@ -1236,12 +1243,12 @@ func _emit_ceiling_bay_ops(
 
 			for z_half_idx in range(2):
 				var zh := -0.90 if z_half_idx == 0 else 0.90
-				var th_pos := bay_pos + bay_basis * Vector3(xc, 0.0045, zh)
+				var th_pos := bay_pos + bay_basis * Vector3(xc, 0.0020, zh)
 				mesh_ops.append(["ceiling_tile_60x60", Level0ChunkBatcher.BUCKET_NO_SHADOW, th_pos, rot_idx, Vector3.ONE, Transform3D.IDENTITY, null])
 		elif mode == "vent" and ix == 2:
-			var ts_pos := bay_pos + bay_basis * Vector3(xc, 0.0045, 0.60)
-			var vt_pos := bay_pos + bay_basis * Vector3(xc, 0.003, -0.90)
-			var tm_pos := bay_pos + bay_basis * Vector3(xc, 0.0045, -0.30)
+			var ts_pos := bay_pos + bay_basis * Vector3(xc, 0.0020, 0.60)
+			var vt_pos := bay_pos + bay_basis * Vector3(xc, 0.0020, -0.90)
+			var tm_pos := bay_pos + bay_basis * Vector3(xc, 0.0020, -0.30)
 			mesh_ops.append(["ceiling_tile_60x120", Level0ChunkBatcher.BUCKET_NO_SHADOW, ts_pos, rot_idx, Vector3.ONE, Transform3D.IDENTITY, null])
 			mesh_ops.append(["ceiling_hvac_60x60", Level0ChunkBatcher.BUCKET_NO_SHADOW, vt_pos, rot_idx, Vector3.ONE, Transform3D.IDENTITY, null])
 			mesh_ops.append(["ceiling_tile_60x60", Level0ChunkBatcher.BUCKET_NO_SHADOW, tm_pos, rot_idx, Vector3.ONE, Transform3D.IDENTITY, null])
@@ -1256,7 +1263,7 @@ func _emit_ceiling_bay_ops(
 					var full_xf := Transform3D(bay_basis, bay_pos) * sag_local
 					mesh_ops.append(["ceiling_tile_60x120", Level0ChunkBatcher.BUCKET_NO_SHADOW, Vector3.ZERO, -1, Vector3.ONE, full_xf, null])
 				else:
-					var t_pos := bay_pos + bay_basis * Vector3(xc, 0.0045, zc)
+					var t_pos := bay_pos + bay_basis * Vector3(xc, 0.0020, zc)
 					mesh_ops.append(["ceiling_tile_60x120", Level0ChunkBatcher.BUCKET_NO_SHADOW, t_pos, rot_idx, Vector3.ONE, Transform3D.IDENTITY, null])
 
 
@@ -1650,7 +1657,7 @@ func _populate_og_hero_overrides(
 		_og_wall(root, OG_RETURN_FOOT, OG_RETURN, WallStyle.CORRIDOR, WallPattern.PLAIN, false)
 		_og_wall(root, OG_JOINT, OG_DIVIDER_END, WallStyle.DROPPED, WallPattern.STRIPES, false)
 
-		fitted_bays[Vector2i(2, 2)] = _og_ceiling(21.5, ^"Tile_1_1", 6.4, 0.64)
+		fitted_bays[Vector2i(2, 2)] = _og_ceiling(21.5, ^"Tile_1_1", 7.8, 0.78)
 		fitted_bays[Vector2i(2, 1)] = _og_ceiling(21.6, ^"Tile_2_1")
 		fitted_bays[Vector2i(2, 0)] = _og_ceiling(1.6, ^"Tile_3_1")
 		var entrance := _og_ceiling(13.5)
@@ -1703,35 +1710,38 @@ func _disable_tile_shadows_recursive(node: Node) -> void:
 func _og_light_profile(entrance: bool) -> Texture2D:
 	# Angular transmission of the diffuser, from straight down (0) through
 	# grazing (0.5) to straight up (1). The entrance lens spreads light onto
-	# the lower walls. The row has a narrow, warm lobe along the ceiling.
+	# the lower walls. The row uses a broad, smooth upper lobe above wall-top
+	# elevation (>0.506) to warm nearby ceiling tiles without horizon aliasing
+	# or blasting full-height wall tops.
 	var gradient := Gradient.new()
 	if entrance:
 		gradient.offsets = PackedFloat32Array([0.0, 0.14, 0.21, 0.255, 0.31, 0.38, 0.48, 0.55, 1.0])
 		gradient.colors = PackedColorArray([
 			Color(1, 1, 1, 0.30), Color(1, 1, 1, 0.39), Color(1, 1, 1, 0.70),
 			Color.WHITE, Color(1, 1, 1, 0.78), Color(1, 0.985, 0.935, 0.53),
-			Color(1, 0.97, 0.82, 0.22), Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.02),
+			Color(1, 0.97, 0.82, 0.22), Color(0.98, 0.96, 0.90, 0.08), Color(0.98, 0.96, 0.90, 0.08),
 		])
 	else:
-		gradient.offsets = PackedFloat32Array([0.0, 0.15, 0.245, 0.32, 0.40, 0.455, 0.499, 0.505, 0.512, 0.56, 1.0])
+		gradient.offsets = PackedFloat32Array([0.0, 0.15, 0.245, 0.32, 0.40, 0.455, 0.500, 0.503, 0.508, 0.530, 0.62, 0.80, 1.0])
 		gradient.colors = PackedColorArray([
 			Color(1, 1, 1, 0.315), Color(1, 1, 1, 0.3575), Color(1, 0.98, 0.92, 0.215),
 			Color(1, 0.98, 0.89, 0.1335), Color(1, 0.97, 0.885, 0.205),
-			Color(1, 0.97, 0.82, 0.1275), Color(1, 0.94, 0.78, 0.07),
-			Color(1, 0.74, 0.36, 1.0), Color(1, 0.80, 0.46, 0.09),
-			Color(1, 0.94, 0.65, 0.0105), Color(1, 1, 1, 0),
+			Color(1, 0.97, 0.82, 0.1275), Color(1, 0.94, 0.78, 0.085),
+			Color(0.98, 0.95, 0.86, 0.14), Color(0.98, 0.96, 0.88, 0.21),
+			Color(0.98, 0.96, 0.88, 0.21), Color(0.98, 0.96, 0.88, 0.17),
+			Color(0.98, 0.96, 0.88, 0.14), Color(0.98, 0.96, 0.88, 0.12),
 		])
 
 	# Omni projectors consume a panorama. Put the nadir on local +Z so the
 	# poles don't leave seams on the carpet. Reuse both maps across reloads.
-	const WIDTH := 256
+	const WIDTH := 512
 	const HEIGHT := WIDTH / 2
 	var profile := Image.create(WIDTH, HEIGHT, false, Image.FORMAT_RGBA8)
 	for y in HEIGHT:
 		var radius := sin(PI * (y + 0.5) / HEIGHT)
 		for x in WIDTH:
 			var cosine := -radius * cos(TAU * (x + 0.5) / WIDTH)
-			profile.set_pixel(x, y, gradient.sample(acos(cosine) / PI))
+			profile.set_pixel(x, y, gradient.sample(acos(clampf(cosine, -1.0, 1.0)) / PI))
 	profile.generate_mipmaps()
 	return ImageTexture.create_from_image(profile)
 

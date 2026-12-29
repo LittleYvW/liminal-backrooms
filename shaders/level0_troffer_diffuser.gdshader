@@ -26,11 +26,12 @@ void fragment() {
 
 	if (is_lit) {
 		// Subtle grazing falloff mimics light traveling through recessed prismatic acrylic
+		// while preserving crisp bright white fluorescent panels at grazing room angles (OGLevel0.jpg)
 		float ndv = clamp(dot(NORMAL, VIEW), 0.0001, 1.0);
-		float acrylic_angle = mix(0.74, 1.0, pow(ndv, 0.45));
+		float acrylic_angle = mix(0.86, 1.0, pow(ndv, 0.35));
 		float active_power = clamp(inst_flicker, 0.0, 1.5);
 
-		ALBEDO = mix(vec3(0.38, 0.37, 0.31), vec3(0.95, 0.94, 0.80), clamp(active_power, 0.0, 1.0));
+		ALBEDO = mix(vec3(0.38, 0.37, 0.31), vec3(0.96, 0.97, 0.90), clamp(active_power, 0.0, 1.0));
 		ROUGHNESS = clamp(prism_rough * 0.9, 0.16, 0.42);
 		SPECULAR = 0.55;
 		EMISSION = tube_profile * lit_tint * inst_tint_mult * emission_strength * acrylic_angle * active_power;

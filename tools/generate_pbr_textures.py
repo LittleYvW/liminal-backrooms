@@ -414,58 +414,106 @@ def generate_carpet() -> None:
 def generate_ceiling_tile() -> None:
     """
     1024x2048 acoustic drop-ceiling mineral board (0.60m x 1.20m exact 1:2 aspect).
-    Classic Armstrong fissured & pinholed commercial mineral fiber ceiling tile.
+    Classic Armstrong Cortega / Random Fissured commercial mineral-fiber ceiling tile
+    matching OGLevel0.jpg: tactile multi-scale porous fissures & stippled pinholes that
+    stay readable at grazing viewing angles, with flush borders (zero dark CG frame lines).
     """
-    print("Generating 1K x 2K Acoustic Ceiling Tile PBR set...")
+    print("Generating 1K x 2K OG Acoustic Ceiling Tile PBR set...")
     W, H = 1024, 2048
     rng = np.random.default_rng(301)
 
-    sand = tileable_fbm(H, W, 64, 32, 4, 0.65, 302)
-    micro_grit = rng.normal(0.0, 0.04, (H, W)).astype(np.float32)
+    # Multi-scale pressed mineral-wool board grain (reads as dry matte stipple even at Mip 2-3)
+    pebble_coarse = tileable_fbm(H, W, 36, 18, 4, 0.62, 302)
+    pebble_fine = tileable_fbm(H, W, 128, 64, 3, 0.65, 306)
+    micro_grit = rng.normal(0.0, 0.055, (H, W)).astype(np.float32)
 
-    # Delicate authentic Armstrong commercial acoustic ceiling board (warm dusty off-white, subtle fine stipple!)
-    fissure_base = tileable_fbm(H, W, 36, 18, 4, 0.55, 303)
-    fissure_detail = tileable_fbm(H, W, 72, 36, 3, 0.6, 304)
-    ridge = 1.0 - np.abs(fissure_base * 2.0 - 1.0)
-    fissures = np.clip((ridge - 0.915) / 0.085, 0.0, 1.0) * np.clip((fissure_detail - 0.50) * 2.4, 0.0, 1.0)
+    # Organic meandering commercial mineral fissures (medium 4-16mm worm-tracks + finer pockets)
+    # Broad porous worm-fissure clusters (survive grazing mipmaps like OGLevel0.jpg's grainy ceiling!)
+    fissure_med_a = tileable_fbm(H, W, 28, 14, 4, 0.58, 303)
+    fissure_med_b = tileable_fbm(H, W, 44, 22, 3, 0.60, 304)
+    ridge_med = 1.0 - np.abs(fissure_med_a * 2.0 - 1.0)
+    fissures_med = np.clip((ridge_med - 0.855) / 0.145, 0.0, 1.0) ** 1.35 * np.clip((fissure_med_b - 0.44) * 2.5, 0.0, 1.0)
 
+    # Finer crisp porous fissures
+    fissure_fine_a = tileable_fbm(H, W, 64, 32, 3, 0.58, 309)
+    fissure_fine_b = tileable_fbm(H, W, 96, 48, 3, 0.60, 310)
+    ridge_fine = 1.0 - np.abs(fissure_fine_a * 2.0 - 1.0)
+    fissures_fine = np.clip((ridge_fine - 0.875) / 0.125, 0.0, 1.0) ** 1.25 * np.clip((fissure_fine_b - 0.46) * 2.4, 0.0, 1.0)
+
+    # Irregular multi-scale acoustic pores & punched pinholes (1.2-3.4px radii = 0.7-2.0mm)
     pinholes = np.zeros((H, W), dtype=np.float32)
-    num_pins = 2600
-    py = rng.integers(8, H - 8, size=num_pins)
-    px = rng.integers(8, W - 8, size=num_pins)
-    pr = rng.uniform(0.8, 1.9, size=num_pins)
+    num_pins = 3800
+    py = rng.integers(10, H - 10, size=num_pins)
+    px = rng.integers(10, W - 10, size=num_pins)
+    # Mix of fine needle pinholes and slightly larger porous mineral pockets
+    pr = np.where(rng.random(num_pins) < 0.76, rng.uniform(1.1, 2.3, size=num_pins), rng.uniform(2.3, 3.8, size=num_pins))
     for cy, cx, r in zip(py, px, pr):
         ir = int(math.ceil(r)) + 1
         yy, xx = np.ogrid[-ir : ir + 1, -ir : ir + 1]
         d = np.sqrt(yy * yy + xx * xx)
-        mask = np.clip(1.0 - d / r, 0.0, 1.0) ** 1.7
+        mask = np.clip(1.0 - d / r, 0.0, 1.0) ** 1.55
         pinholes[cy - ir : cy + ir + 1, cx - ir : cx + ir + 1] = np.maximum(
             pinholes[cy - ir : cy + ir + 1, cx - ir : cx + ir + 1], mask
         )
 
-    # Hairline subtle flange contact shadow (no heavy dark CG coffer borders!)
+    # Irregular porous pockmarks (3-8mm shallow mineral craters for authentic Cortega stipple at distance)
+    pocks = np.zeros((H, W), dtype=np.float32)
+    num_pocks = 520
+    ky = rng.integers(14, H - 14, size=num_pocks)
+    kx = rng.integers(14, W - 14, size=num_pocks)
+    kr_y = rng.uniform(3.0, 8.5, size=num_pocks)
+    kr_x = rng.uniform(2.2, 5.8, size=num_pocks)
+    for cy, cx, ry, rx in zip(ky, kx, kr_y, kr_x):
+        iry = int(math.ceil(ry)) + 1
+        irx = int(math.ceil(rx)) + 1
+        yy, xx = np.ogrid[-iry : iry + 1, -irx : irx + 1]
+        d = np.sqrt((yy / ry) ** 2 + (xx / rx) ** 2)
+        mask = np.clip(1.0 - d, 0.0, 1.0) ** 1.4
+        pocks[cy - iry : cy + iry + 1, cx - irx : cx + irx + 1] = np.maximum(
+            pocks[cy - iry : cy + iry + 1, cx - irx : cx + irx + 1], mask * 0.65
+        )
+    pocks *= np.clip((pebble_fine - 0.34) * 2.2, 0.15, 1.0)
+
+    # Flush edge feather only inside the 4mm flange seat (ZERO dark CG border frame on visible ceiling!)
     y_edge = np.minimum(np.linspace(0, 1, H, dtype=np.float32), np.linspace(1, 0, H, dtype=np.float32))[:, None]
     x_edge = np.minimum(np.linspace(0, 1, W, dtype=np.float32), np.linspace(1, 0, W, dtype=np.float32))[None, :]
     edge_dist = np.minimum(x_edge, y_edge * 2.0)
-    edge_darken = np.clip(edge_dist / 0.016, 0.0, 1.0)
+    edge_flush = np.clip(edge_dist / 0.006, 0.0, 1.0)
 
-    # True commercial warm off-white mineral fiber board (catches warm yellow carpet bounce like OGLevel0!)
-    base_col = np.array([0.885, 0.868, 0.795], dtype=np.float32)
-    pit_col = np.array([0.675, 0.655, 0.575], dtype=np.float32)
+    # Dusty matte warm-cream commercial mineral-fiber board (pit depth reads cleanly under golden carpet bounce)
+    base_col = np.array([0.875, 0.855, 0.775], dtype=np.float32)
+    pit_col = np.array([0.555, 0.520, 0.415], dtype=np.float32)
 
-    pits = np.clip(fissures * 0.55 + pinholes * 0.68, 0.0, 1.0)
-    age = tileable_fbm(H, W, 6, 3, 3, 0.5, 305)
+    pits = np.clip(fissures_med * 0.72 + fissures_fine * 0.55 + pinholes * 0.78 + pocks * 0.62, 0.0, 1.0)
+    age = tileable_fbm(H, W, 6, 3, 3, 0.52, 305)
+    mottle_med = tileable_fbm(H, W, 18, 9, 3, 0.55, 311)
 
     albedo = base_col[None, None, :] * (1.0 - pits[:, :, None]) + pit_col[None, None, :] * pits[:, :, None]
-    albedo *= (0.955 + 0.065 * age + (sand - 0.5) * 0.045 + micro_grit * 0.14)[:, :, None]
-    albedo *= (0.935 + 0.065 * edge_darken)[:, :, None]
+    albedo *= (
+        0.945
+        + 0.065 * age
+        + (mottle_med - 0.5) * 0.075
+        + (pebble_coarse - 0.5) * 0.085
+        + (pebble_fine - 0.5) * 0.060
+        + micro_grit * 0.16
+    )[:, :, None]
+    albedo *= (0.985 + 0.015 * edge_flush)[:, :, None]
     albedo = np.clip(albedo, 0.12, 0.94)
 
-    height = 0.65 + (sand - 0.5) * 0.08 + micro_grit * 0.14 - fissures * 0.20 - pinholes * 0.24 - (1.0 - edge_darken) * 0.05
-    normal = height_to_normal(height, strength=2.4)
+    height = (
+        0.66
+        + (pebble_coarse - 0.5) * 0.13
+        + (pebble_fine - 0.5) * 0.10
+        + micro_grit * 0.16
+        - fissures_med * 0.30
+        - fissures_fine * 0.24
+        - pinholes * 0.32
+        - pocks * 0.24
+    )
+    normal = height_to_normal(height, strength=3.0)
 
-    roughness = np.clip(0.93 + pits * 0.05 + (sand - 0.5) * 0.04, 0.87, 0.99)
-    ao = np.clip(1.0 - pits * 0.28 - (1.0 - edge_darken) * 0.14, 0.55, 1.0)
+    roughness = np.clip(0.935 + pits * 0.045 + (pebble_coarse - 0.5) * 0.035, 0.89, 0.99)
+    ao = np.clip(1.0 - pits * 0.38 - (1.0 - edge_flush) * 0.04, 0.48, 1.0)
 
     save_rgb(albedo, "ceiling_tile_albedo.png")
     save_rgb(normal, "ceiling_tile_normal.png")
@@ -476,9 +524,9 @@ def generate_ceiling_tile() -> None:
 def generate_troffer_and_tbar() -> None:
     """
     Prismatic K-12 acrylic diffuser normal/roughness + realistic two-tube T8 AreaLight3D textures
-    (healthy & aged single-tube-weak variants), plus brushed anodized aluminum T-bar maps.
+    (healthy & aged single-tube-weak variants), plus matte painted off-white T-bar maps.
     """
-    print("Generating Troffer Diffusers (Healthy + Aged) and Aluminum T-Bar...")
+    print("Generating Troffer Diffusers (Healthy + Aged) and Matte Painted Off-White T-Bar...")
     S = 1024
     y = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[:, None]
     x = np.linspace(0.0, 1.0, S, endpoint=False, dtype=np.float32)[None, :]
@@ -495,23 +543,23 @@ def generate_troffer_and_tbar() -> None:
     save_rgb(prism_normal, "troffer_prism_normal.png")
     save_gray(prism_rough, "troffer_prism_roughness.png")
 
-    # Healthy two-tube T8 luminance texture (subtle low-CRI commercial yellow-green tint)
+    # Healthy two-tube T8 luminance texture (crisp even milky-white acrylic matching OGLevel0.jpg's bright white rectangles)
     W, H = 512, 1024
     yy = np.linspace(0.0, 1.0, H, endpoint=False, dtype=np.float32)[:, None]
     xx = np.linspace(0.0, 1.0, W, endpoint=False, dtype=np.float32)[None, :]
 
-    tube_l = np.exp(-((xx - 0.31) / 0.175) ** 2)
-    tube_r = np.exp(-((xx - 0.69) / 0.175) ** 2)
-    # Smooth milky acrylic diffusion (matches OGLevel0 clean glowing fluorescent rectangles with subtle dual-tube core)
-    tube_glow = np.clip(0.62 + 0.45 * np.maximum(tube_l, tube_r) + 0.16 * (tube_l + tube_r), 0.0, 1.0)
+    tube_l = np.exp(-((xx - 0.31) / 0.19) ** 2)
+    tube_r = np.exp(-((xx - 0.69) / 0.19) ** 2)
+    # Clean bright milky-acrylic diffusion with crisp edges and subtle dual-tube core up close
+    tube_glow = np.clip(0.80 + 0.22 * np.maximum(tube_l, tube_r) + 0.08 * (tube_l + tube_r), 0.0, 1.0)
 
-    end_fade_y = np.clip(np.minimum(yy, 1.0 - yy) / 0.045, 0.0, 1.0) ** 0.45
-    end_fade_x = np.clip(np.minimum(xx, 1.0 - xx) / 0.040, 0.0, 1.0) ** 0.45
-    dust_var = 0.94 + 0.06 * tileable_fbm(H, W, 6, 4, 3, 0.5, 405)
+    end_fade_y = np.clip(np.minimum(yy, 1.0 - yy) / 0.022, 0.0, 1.0) ** 0.38
+    end_fade_x = np.clip(np.minimum(xx, 1.0 - xx) / 0.020, 0.0, 1.0) ** 0.38
+    dust_var = 0.96 + 0.04 * tileable_fbm(H, W, 6, 4, 3, 0.5, 405)
 
     lum = np.clip(tube_glow * end_fade_y * end_fade_x * dust_var, 0.0, 1.0)
-    core_col = np.array([1.00, 1.00, 0.93], dtype=np.float32)
-    edge_col = np.array([0.94, 0.95, 0.80], dtype=np.float32)
+    core_col = np.array([1.00, 1.00, 0.98], dtype=np.float32)
+    edge_col = np.array([0.94, 0.97, 0.90], dtype=np.float32)
     area_rgb = (edge_col[None, None, :] * (1.0 - lum[:, :, None]) + core_col[None, None, :] * lum[:, :, None]) * lum[:, :, None]
     save_rgb(np.clip(area_rgb, 0.0, 1.0), "troffer_area_tex.png")
 
@@ -523,16 +571,16 @@ def generate_troffer_and_tbar() -> None:
     aged_rgb = (aged_edge[None, None, :] * (1.0 - aged_glow[:, :, None]) + aged_core[None, None, :] * aged_glow[:, :, None]) * aged_glow[:, :, None]
     save_rgb(np.clip(aged_rgb, 0.0, 1.0), "troffer_area_aged_tex.png")
 
-    # Matte Painted Off-White Commercial Ceiling Grid T-Bar (matches OGLevel0 painted steel, zero chrome sheen!)
+    # Clean Matte-Enameled Off-White Commercial Ceiling Grid T-Bar (paler & cleaner than porous tiles, just like OGLevel0!)
     T = 512
     brush = tileable_fbm(T, T, 8, 128, 3, 0.55, 408) - 0.5
     oxidize = tileable_fbm(T, T, 8, 8, 3, 0.5, 409) - 0.5
     tbar_albedo = np.zeros((T, T, 3), dtype=np.float32)
-    tbar_albedo[:, :, 0] = 0.875 + brush * 0.018 + oxidize * 0.025
-    tbar_albedo[:, :, 1] = 0.860 + brush * 0.018 + oxidize * 0.025
-    tbar_albedo[:, :, 2] = 0.785 + brush * 0.015 + oxidize * 0.020
-    tbar_normal = height_to_normal(0.5 + brush * 0.06 + oxidize * 0.03, strength=1.2)
-    tbar_rough = np.clip(0.76 + brush * 0.05 + oxidize * 0.06, 0.66, 0.88)
+    tbar_albedo[:, :, 0] = 0.945 + brush * 0.012 + oxidize * 0.016
+    tbar_albedo[:, :, 1] = 0.938 + brush * 0.012 + oxidize * 0.016
+    tbar_albedo[:, :, 2] = 0.890 + brush * 0.010 + oxidize * 0.014
+    tbar_normal = height_to_normal(0.5 + brush * 0.04 + oxidize * 0.02, strength=0.8)
+    tbar_rough = np.clip(0.78 + brush * 0.04 + oxidize * 0.05, 0.68, 0.88)
     save_rgb(np.clip(tbar_albedo, 0.0, 1.0), "tbar_albedo.png")
     save_rgb(tbar_normal, "tbar_normal.png")
     save_gray(tbar_rough, "tbar_roughness.png")
