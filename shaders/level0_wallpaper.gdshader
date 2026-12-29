@@ -76,10 +76,10 @@ void fragment() {
 	if (has_baseboard) {
 		floor_damp *= smoothstep(0.05, 0.11, local_y);
 	}
-	// Physical carpet-pile tuck shadow crease right at y=0..6cm where OG wallpaper meets damp Berber carpet
+	// Subtle physical carpet-pile tuck shadow crease right at y=0..3cm (matches real multi-bounce OG wall bottoms)
 	float carpet_crease = has_baseboard
-		? (1.0 - smoothstep(0.08, 0.135, local_y)) * smoothstep(0.05, 0.095, local_y) * 0.14
-		: (1.0 - smoothstep(0.0, 0.060, local_y)) * 0.42;
+		? (1.0 - smoothstep(0.08, 0.135, local_y)) * smoothstep(0.05, 0.095, local_y) * 0.10
+		: (1.0 - smoothstep(0.0, 0.030, local_y)) * 0.16;
 
 	// Subtle irregular mid-wall water/humidity patina patches
 	float blotch_n = om2.r * 0.65 + om2.g * 0.35;
@@ -90,8 +90,8 @@ void fragment() {
 		* (1.0 - smoothstep(ceiling_height + 0.04, ceiling_height + 0.15, local_y))
 		* (0.65 + 0.35 * macro_b) * ceiling_patina_strength;
 
-	float total_damp = clamp(floor_damp * floor_damp_strength + blotch * 0.65, 0.0, 0.65);
-	vec3 damp_color_mult = mix(vec3(1.0), vec3(0.70, 0.66, 0.53), total_damp);
+	float total_damp = clamp(floor_damp * floor_damp_strength * 0.72 + blotch * 0.65, 0.0, 0.58);
+	vec3 damp_color_mult = mix(vec3(1.0), vec3(0.75, 0.70, 0.56), total_damp);
 	base_albedo *= damp_color_mult;
 	base_albedo *= (1.0 - ceil_patina);
 	base_albedo *= (1.0 - carpet_crease);
@@ -101,6 +101,6 @@ void fragment() {
 	NORMAL_MAP_DEPTH = normal_strength;
 	ROUGHNESS = clamp(base_rough - total_damp * 0.18 + ceil_patina * 0.12, 0.48, 0.97);
 	SPECULAR = mix(0.32, 0.46, total_damp);
-	AO = clamp(base_ao * (1.0 - ceil_patina * 0.35) * (1.0 - carpet_crease * 0.6), 0.2, 1.0);
+	AO = clamp(base_ao * (1.0 - ceil_patina * 0.35) * (1.0 - carpet_crease * 0.35), 0.25, 1.0);
 	AO_LIGHT_AFFECT = 0.22;
 }

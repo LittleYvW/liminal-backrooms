@@ -94,9 +94,9 @@ void fragment() {
 
 	ALBEDO = clamp(damp_albedo, vec3(0.02), vec3(0.85));
 	NORMAL_MAP = texture(normal_tex, world_uv, grazing_lod_bias).rgb;
-	NORMAL_MAP_DEPTH = mix(normal_strength, normal_strength * 0.68, wet_core) * micro_detail_weight;
-	ROUGHNESS = clamp(final_rough + spec_aa_boost, 0.42, 0.98);
-	SPECULAR = mix(0.24, 0.40, wet_core);
+	NORMAL_MAP_DEPTH = mix(normal_strength, normal_strength * 0.72, wet_core) * micro_detail_weight;
+	ROUGHNESS = clamp(final_rough + spec_aa_boost, 0.56, 0.98);
+	SPECULAR = mix(0.20, 0.30, wet_core);
 	AO = base_ao;
-	AO_LIGHT_AFFECT = 0.30;
+	AO_LIGHT_AFFECT = 0.26;
 }
