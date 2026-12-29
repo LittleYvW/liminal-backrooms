@@ -61,6 +61,17 @@ godot --path .
 
 用真实显卡连续跨越 96 个区块并旋转视角，逐帧检查 1,152 帧。出现引擎错误、空图像或整帧纯黑时返回 1。无 D3D12 设备或使用 `--headless` 时返回 2。此测试会直接移动相机，碰撞和步行体验仍需在漫游中检查。
 
+### 性能与视觉 A/B 回归基准
+
+```powershell
+# 1080p / 2560x1600 稳态与 120 帧流式漫游性能基线（输出 FPS、CPU/GPU ms、P99、Draw Calls、节点/刚体数与显存）
+godot --path . --resolution 1920x1080 --disable-vsync --script res://tests/level0_perf.gd
+godot --path . --resolution 2560x1600 --disable-vsync --script res://tests/level0_perf.gd
+
+# 可选：同时导出 4 个标准视角（OG 出生点、-45° 低头墙脚、程序化走廊、楼梯间）用于盲测 A/B 截图对比
+godot --path . --resolution 1920x1080 --disable-vsync --script res://tests/level0_perf.gd -- --screenshots "<external_scratch_dir>"
+```
+
 ---
 
 ## 4. 变更验收清单（提交前必查）

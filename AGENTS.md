@@ -19,7 +19,7 @@
 ## 不可违背的顶层红线（速览）
 
 1. **写实直出**：坚持 UE5 ArchViz 级 PBR（`AgX` + 物理尺度），**禁止** VHS/CRT 滤镜、血迹与廉价恐怖杂物；默认无 HUD 纯净漫游。
-2. **100% 运行时实时光影**：严禁整图离线烘焙与 `SDFGI`；必须采用 Full-Res `SSIL` + `SSAO` + `Hi-Z SSR` + 局部 `ReflectionProbe`（`AMBIENT_DISABLED`）+ 148 槽位置阴影图集 + 分楼层/楼梯间智能灯光裁剪。
+2. **100% 运行时实时光影**：严禁整图离线烘焙与 `SDFGI`；采用 Full-Res `SSAO` + 配合 `TAA` 的 `SSIL` / `Hi-Z SSR` + 局部 `ReflectionProbe`（`AMBIENT_DISABLED`）+ 148 槽位置阴影图集 + 2D 网格可见性/分楼层智能灯光裁剪。
 3. **阴影与渲染稳定性**：室内光源必须满足 `distance_fade_shadow >= distance_fade_begin`；墙脚地毯接触阴影使用视角无关 `blend_mul` 裙边（Godot 4 `Decal` 不作用于自定义 Shader）；D3D12 `max_resource_descriptors ≥ 262144`、Jolt `max_bodies ≥ 32768`；Shader 严禁 `pow(<=0, y)`。
 4. **防漏光几何与空间拓扑**：墙/柱立面细分 `≤ 0.35m` 且关闭建筑 LOD；墙顶/底双端气密封闭；程序化区块奇偶边界门洞严格互斥以控制最大直线视距。
 5. **统一资产交换**：仅以 `assets/models/*.glb`（`export_image_format="NONE"` + `glb_post_import.gd`）与独立 2K PBR 贴图（BPTC + Mipmap + `configure_imports.py` 校验）交付引擎；不提交 `.godot/`、`__pycache__/`、`*.blend1`。

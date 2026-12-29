@@ -14,7 +14,7 @@
 | `shaders/*.gdshader` & `materials/mat_*.tres` | Godot 世界空间自定义着色器与外部权威材质库 | 6 着色器 / 27 材质 |
 | `scenes/modules/mod_*.tscn` | 自包含 `2.4m` / `4.8m` 模块化预制件（直接实例化 `.glb` + 碰撞体 + 光源） | 32 个预制件 |
 | `scenes/main/` & `scenes/player/` | 主场景（`level0_infinite.tscn`）、归档场景（`room0_archive.tscn`）与第一人称角色 | 2 主场景 + 角色 |
-| `scripts/` | 无限 3D 世界流式生成器（`level0_world.gd`）与角色控制器（`player_controller.gd`） | 2 核心脚本 |
+| `scripts/` | 无限 3D 世界流式生成器（`level0_world.gd`）、异步区块合批与遮挡构建器（`level0_chunk_batcher.gd`）与角色控制器（`player_controller.gd`） | 3 核心脚本 |
 | `tools/` | 离线贴图生成、Blender 建模/导出、导入合规检查、后导入钩子与场景装配脚本 | 8 工具脚本 |
 
 ---

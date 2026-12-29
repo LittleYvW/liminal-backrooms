@@ -57,9 +57,9 @@ func _init() -> void:
 	env.ssao_sharpness = 0.96
 	env.ssao_light_affect = 0.28
 
-	# Full-Res Hi-Z Roughness-Filtered SSR (damp Berber carpet sheen + aluminum T-bar reflections)
+	# Roughness-Filtered Hi-Z SSR (half-res + TAA: damp Berber carpet sheen + aluminum T-bar reflections)
 	env.ssr_enabled = true
-	env.ssr_max_steps = 96
+	env.ssr_max_steps = 48
 	env.ssr_fade_in = 0.12
 	env.ssr_fade_out = 2.0
 	env.ssr_depth_tolerance = 0.18
@@ -111,7 +111,8 @@ func _init() -> void:
 	var probe := ReflectionProbe.new()
 	probe.name = "DynamicReflectionProbe"
 	probe.position = Vector3(7.20, 1.42, 7.20)
-	probe.size = Vector3(18.0, 3.10, 18.0)
+	probe.size = Vector3(26.0, 3.10, 26.0)
+	probe.max_distance = 22.0
 	probe.interior = true
 	probe.box_projection = true
 	probe.enable_shadows = true

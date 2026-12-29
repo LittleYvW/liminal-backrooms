@@ -233,75 +233,93 @@ func _pack_troffer_prefab(path: String, root_name: String, variant: String) -> v
 		var is_og := (variant == "lit_og" or variant == "aged_og")
 		var is_aged := (variant == "aged_og")
 
-		# 1. Godot 4.8 native rectangular AreaLight3D (balanced photographic falloff: bright pools + readable shadows!)
-		var area := AreaLight3D.new()
-		area.name = "FluorescentAreaLight"
-		area.position = Vector3(0.0, -0.048, 0.0)
-		area.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-		area.area_size = Vector2(0.54, 1.14)
-		area.area_range = 10.8 if is_og else 10.5
-		area.area_attenuation = 1.72 if is_og else 1.38
-		area.area_normalize_energy = true
-		area.area_texture = tex_troffer_aged if is_aged else tex_troffer_area
-		if variant == "lit_room0":
+		# 1. Primary fluorescent fixture light:
+		#    - Infinite OG maze uses 1 linear SHADOW_CUBE OmniLight3D at Y=-0.055m per troffer:
+		#      * Uses Godot 4's native OmniLight3D bias scale (shadow_bias=0.13, shadow_normal_bias=1.65)
+		#        to eliminate radial cube-depth shadow-acne rings on grazing walls without Peter-Panning.
+		#      * Wide PCF shadow_blur=3.80 (with TAA + Screen-Space Contact Shadows + FloorContactAO)
+		#        delivers creamy fluorescent floor penumbras & tight wall-base grounding at 120+ FPS @ 1080p / 60+ FPS @ 1600p!
+		#    - Room 0 archive preserves its original dual AreaLight3D + BounceOmni baseline.
+		if is_og:
+			var main_omni := OmniLight3D.new()
+			main_omni.name = "FluorescentMainLight"
+			main_omni.position = Vector3(0.0, -0.055, 0.0)
+			main_omni.omni_range = 9.5
+			main_omni.omni_attenuation = 1.54
+			main_omni.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
+			main_omni.light_size = 0.0
+			if variant == "lit_og":
+				main_omni.light_color = Color(0.975, 0.976, 0.740, 1.0)
+				main_omni.light_energy = 1.98
+			else:
+				main_omni.light_color = Color(1.0, 0.910, 0.640, 1.0)
+				main_omni.light_energy = 1.15
+
+			main_omni.light_indirect_energy = 1.50
+			main_omni.light_volumetric_fog_energy = 0.48 if not is_aged else 0.32
+			main_omni.light_specular = 0.85
+			main_omni.shadow_enabled = true
+			main_omni.shadow_bias = 0.13
+			main_omni.shadow_normal_bias = 1.65
+			main_omni.shadow_blur = 3.80
+			main_omni.shadow_contact_shadows_allow = true
+			main_omni.shadow_contact_shadows_blur = 0.55
+			main_omni.distance_fade_enabled = true
+			main_omni.distance_fade_begin = 30.0
+			main_omni.distance_fade_shadow = 31.0
+			main_omni.distance_fade_length = 6.0
+			root.add_child(main_omni)
+		else:
+			var area := AreaLight3D.new()
+			area.name = "FluorescentAreaLight"
+			area.position = Vector3(0.0, -0.048, 0.0)
+			area.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			area.area_size = Vector2(0.54, 1.14)
+			area.area_range = 10.5
+			area.area_attenuation = 1.38
+			area.area_normalize_energy = true
+			area.area_texture = tex_troffer_area
 			area.light_color = Color(1.0, 0.970, 0.860, 1.0)
 			area.light_energy = 5.2
-		elif variant == "lit_og":
-			# Photographic low-CRI commercial T12/T8 fluorescent pool
-			area.light_color = Color(0.978, 0.985, 0.755, 1.0)
-			area.light_energy = 6.8
-		else:
-			# Aged asymmetric troffer (dimmer dying amber ballast)
-			area.light_color = Color(1.0, 0.915, 0.650, 1.0)
-			area.light_energy = 4.0
+			area.light_indirect_energy = 1.55
+			area.light_volumetric_fog_energy = 0.52
+			area.light_specular = 1.02
+			area.shadow_enabled = true
+			area.shadow_bias = 0.022
+			area.shadow_normal_bias = 0.65
+			area.shadow_blur = 1.75
+			area.shadow_contact_shadows_allow = true
+			area.shadow_contact_shadows_blur = 0.85
+			area.distance_fade_enabled = true
+			area.distance_fade_begin = 18.0
+			area.distance_fade_shadow = 19.0
+			area.distance_fade_length = 6.0
+			root.add_child(area)
 
-		area.light_indirect_energy = 1.45 if is_og else 1.55
-		area.light_volumetric_fog_energy = 0.52 if not is_aged else 0.35
-		area.light_specular = 1.02
-		area.shadow_enabled = true
-		area.shadow_bias = 0.016 if is_og else 0.022
-		area.shadow_normal_bias = 0.42 if is_og else 0.65
-		area.shadow_blur = 1.15 if is_og else 1.75
-		area.shadow_contact_shadows_allow = true
-		area.shadow_contact_shadows_blur = 0.55 if is_og else 0.85
-		area.distance_fade_enabled = true
-		area.distance_fade_begin = 30.0 if is_og else 18.0
-		area.distance_fade_shadow = 31.0 if is_og else 19.0
-		area.distance_fade_length = 6.0
-		root.add_child(area)
-
-		# 2. Balanced Floor-to-Ceiling Indirect Wash OmniLight3D (lowered to Y=-0.38m for wide, silky OGLevel0 ceiling bounce!)
-		var bounce := OmniLight3D.new()
-		bounce.name = "FluorescentBounceLight"
-		bounce.position = Vector3(0.0, -0.38 if is_og else -0.14, 0.0)
-		bounce.omni_range = 8.4 if is_og else 9.8
-		bounce.omni_attenuation = 1.66 if is_og else 1.52
-		bounce.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
-		bounce.light_size = 0.0
-		if variant == "lit_room0":
+			# Room 0 archive indirect wash OmniLight3D
+			var bounce := OmniLight3D.new()
+			bounce.name = "FluorescentBounceLight"
+			bounce.position = Vector3(0.0, -0.14, 0.0)
+			bounce.omni_range = 9.8
+			bounce.omni_attenuation = 1.52
+			bounce.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
+			bounce.light_size = 0.0
 			bounce.light_color = Color(1.0, 0.958, 0.825, 1.0)
 			bounce.light_energy = 0.88
-		elif variant == "lit_og":
-			bounce.light_color = Color(0.955, 0.945, 0.675, 1.0)
-			bounce.light_energy = 0.72
-		else:
-			bounce.light_color = Color(1.0, 0.895, 0.620, 1.0)
-			bounce.light_energy = 0.40
-
-		bounce.light_indirect_energy = 1.35 if is_og else 1.55
-		bounce.light_specular = 0.10
-		bounce.light_volumetric_fog_energy = 0.16
-		bounce.shadow_enabled = true
-		bounce.shadow_bias = 0.018 if is_og else 0.025
-		bounce.shadow_normal_bias = 0.38 if is_og else 0.55
-		bounce.shadow_blur = 1.25
-		bounce.shadow_contact_shadows_allow = true if is_og else false
-		bounce.shadow_contact_shadows_blur = 0.55
-		bounce.distance_fade_enabled = true
-		bounce.distance_fade_begin = 20.0 if is_og else 18.0
-		bounce.distance_fade_shadow = 21.0 if is_og else 19.0
-		bounce.distance_fade_length = 5.0
-		root.add_child(bounce)
+			bounce.light_indirect_energy = 1.55
+			bounce.light_specular = 0.10
+			bounce.light_volumetric_fog_energy = 0.16
+			bounce.shadow_enabled = true
+			bounce.shadow_bias = 0.025
+			bounce.shadow_normal_bias = 0.55
+			bounce.shadow_blur = 1.25
+			bounce.shadow_contact_shadows_allow = false
+			bounce.shadow_contact_shadows_blur = 0.55
+			bounce.distance_fade_enabled = true
+			bounce.distance_fade_begin = 18.0
+			bounce.distance_fade_shadow = 19.0
+			bounce.distance_fade_length = 5.0
+			root.add_child(bounce)
 
 	_save_prefab(root, path)
 

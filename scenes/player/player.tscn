@@ -29,4 +29,4 @@ attributes = SubResource("CameraAttributesPractical_cinematic")
 current = true
 fov = 66.0
 near = 0.04
-far = 80.0
+far = 52.0

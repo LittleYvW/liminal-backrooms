@@ -1,10 +1,11 @@
-[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
 
 [ext_resource type="Shader" path="res://shaders/level0_wallpaper.gdshader" id="1_sh"]
 [ext_resource type="Texture2D" path="res://assets/textures/wallpaper_plain_albedo.png" id="2_alb"]
 [ext_resource type="Texture2D" path="res://assets/textures/wallpaper_plain_normal.png" id="3_nrm"]
 [ext_resource type="Texture2D" path="res://assets/textures/wallpaper_plain_roughness.png" id="4_rgh"]
 [ext_resource type="Texture2D" path="res://assets/textures/wallpaper_plain_ao.png" id="5_ao"]
+[ext_resource type="Texture2D" path="res://assets/textures/organic_mask.png" id="6_org"]
 
 [resource]
 render_priority = 0
@@ -13,6 +14,7 @@ shader_parameter/albedo_tex = ExtResource("2_alb")
 shader_parameter/normal_tex = ExtResource("3_nrm")
 shader_parameter/roughness_tex = ExtResource("4_rgh")
 shader_parameter/ao_tex = ExtResource("5_ao")
+shader_parameter/organic_mask_tex = ExtResource("6_org")
 shader_parameter/albedo_tint = Color(0.99, 0.98, 0.94, 1)
 shader_parameter/normal_strength = 0.95
 shader_parameter/roughness_scale = 1.0

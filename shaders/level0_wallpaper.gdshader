@@ -6,6 +6,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D roughness_tex : hint_roughness_r, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D organic_mask_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 
 group_uniforms surface_tuning;
 uniform vec3 albedo_tint : source_color = vec3(0.98, 0.96, 0.90);
@@ -30,46 +31,6 @@ uniform float water_stain_strength : hint_range(0.0, 0.5) = 0.18;
 
 varying vec3 v_world_pos;
 
-float hash31(vec3 p) {
-	p = fract(p * 0.1031);
-	p += dot(p, p.yzx + 33.33);
-	return fract((p.x + p.y) * p.z);
-}
-
-float noise3d(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-
-	float n000 = hash31(i + vec3(0.0, 0.0, 0.0));
-	float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
-	float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
-	float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
-	float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
-	float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
-	float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
-	float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
-
-	float nx00 = mix(n000, n100, f.x);
-	float nx10 = mix(n010, n110, f.x);
-	float nx01 = mix(n001, n101, f.x);
-	float nx11 = mix(n011, n111, f.x);
-	float nxy0 = mix(nx00, nx10, f.y);
-	float nxy1 = mix(nx01, nx11, f.y);
-	return mix(nxy0, nxy1, f.z);
-}
-
-float fbm3d(vec3 p) {
-	float v = 0.0;
-	float a = 0.5;
-	for (int i = 0; i < 4; i++) {
-		v += a * noise3d(p);
-		p = p * 2.03 + vec3(17.1, 31.7, 11.3);
-		a *= 0.5;
-	}
-	return v;
-}
-
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (paper_width_m > 0.0) {
@@ -87,10 +48,19 @@ void fragment() {
 
 	// Story-local height so capillary dampness & ceiling patina work identically on every multi-story floor
 	float local_y = use_story_modulo ? mod(v_world_pos.y, story_height) : v_world_pos.y;
+	float floor_idx = use_story_modulo ? floor((v_world_pos.y + 0.5) / story_height) : 0.0;
 
-	// Macro world-space variation breaks any modular wall tiling across infinite rooms
-	float macro_a = fbm3d(v_world_pos * 0.26 + vec3(1.4, 0.3, 2.7));
-	float macro_b = fbm3d(v_world_pos * 0.68 + vec3(8.2, 4.1, 3.9));
+	// Dual co-prime rotated hardware-filtered world-space organic masks (replaces 128-hash 3D FBM!)
+	vec2 wall_p = vec2(
+		v_world_pos.x + v_world_pos.z + (v_world_pos.x - v_world_pos.z) * 0.37 + floor_idx * 4.13,
+		local_y + floor_idx * 2.71
+	);
+	vec3 om1 = texture(organic_mask_tex, wall_p / 11.5 + vec2(0.13, 0.27)).rgb;
+	vec2 rot_p = vec2(wall_p.x * 0.866 - wall_p.y * 0.5, wall_p.x * 0.5 + wall_p.y * 0.866);
+	vec3 om2 = texture(organic_mask_tex, rot_p / 7.3 + vec2(0.59, 0.41)).rgb;
+
+	float macro_a = om1.r * 0.70 + om2.r * 0.30;
+	float macro_b = om1.g * 0.65 + om2.g * 0.35;
 	float macro_shift = (macro_a - 0.5) * 2.0;
 
 	vec3 aged_warm = vec3(0.75, 0.66, 0.39);
@@ -100,7 +70,7 @@ void fragment() {
 	base_albedo *= (1.0 + macro_shift * (macro_variation_strength * 0.55));
 
 	// Capillary rising damp from the damp Berber carpet
-	float damp_noise = fbm3d(vec3(v_world_pos.x * 0.9, local_y * 1.6, v_world_pos.z * 0.9) + vec3(5.3, 0.0, 9.1));
+	float damp_noise = om1.g * 0.45 + om1.b * 0.25 + om2.b * 0.30;
 	float damp_edge = floor_damp_height * (0.55 + 0.95 * damp_noise);
 	float floor_damp = 1.0 - smoothstep(has_baseboard ? 0.08 : 0.01, max(0.14, damp_edge), local_y);
 	if (has_baseboard) {
@@ -112,7 +82,7 @@ void fragment() {
 		: (1.0 - smoothstep(0.0, 0.060, local_y)) * 0.42;
 
 	// Subtle irregular mid-wall water/humidity patina patches
-	float blotch_n = fbm3d(v_world_pos * vec3(0.45, 0.32, 0.45) + vec3(23.0, 7.0, 14.0));
+	float blotch_n = om2.r * 0.65 + om2.g * 0.35;
 	float blotch = smoothstep(0.62, 0.84, blotch_n) * water_stain_strength;
 
 	// Subtle upper ceiling dust/air-current darkening (bounded within active ceiling range so stairwell slabs stay clean)

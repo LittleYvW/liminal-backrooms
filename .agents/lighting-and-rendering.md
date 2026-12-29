@@ -6,14 +6,14 @@
 
 ## 1. 渲染器与底层资源上限基线（`project.godot`）
 
-- **渲染器画质基线**：Forward+（Windows D3D12）、16× 各向异性过滤、Soft High 软阴影滤波（`quality = 4`）、**Screen-Space Contact Shadows**（`surface_thickness = 0.065`）、**Multi-Bounce Occlusion**、**Full-Res SSAO / SSIL / Hi-Z SSR**、**128³ VolumetricFog**、**TAA + Debanding**、Screen-Space Roughness Limiter。
+- **渲染器画质基线**：Forward+（Windows D3D12）、16× 各向异性过滤、Soft Medium 软阴影滤波（`quality = 2`，配合 `TAA` 时间收敛与 `shadow_blur = 3.80` 宽柔边）、**Screen-Space Contact Shadows**（`surface_thickness = 0.065`）、**Multi-Bounce Occlusion**、**Full-Res SSAO**（`quality = 2`）+ **Half-Res SSIL**（`quality = 2`，2 轮模糊）+ **Half-Res Hi-Z SSR**（`48` 步）、**64³ VolumetricFog**（`temporal_reprojection_amount = 0.92`）、**TAA + Debanding**、Screen-Space Roughness Limiter、Low Bokeh + Jitter DoF、Software Occlusion Culling（`use_occlusion_culling = true`）、`reflection_size = 128`。
 - **位置阴影图集扩容铁律（防止丢阴影穿墙/穿板与“抬头阴影才出来”）**：
   - `atlas_size = 8192`（16-bit），四象限细分必须配置为：
     - `atlas_quadrant_0_subdiv = 2`（4 槽 @ `2048×2048`）
     - `atlas_quadrant_1_subdiv = 3`（16 槽 @ `1024×1024`）
     - `atlas_quadrant_2_subdiv = 4`（64 槽 @ `512×512`）
     - `atlas_quadrant_3_subdiv = 4`（64 槽 @ `512×512`）
-  - 总计 **148 个高精阴影槽**（远超默认 88 槽）。配合分楼层灯光裁剪将视锥相交阴影灯稳定压在 **`50–76` 盏**（`< 52%` 图集占用），杜绝阴影槽溢出导致的无阴影穿墙漏光与旋转/抬头阴影跳变。
+  - 总计 **148 个高精阴影槽**（远超默认 88 槽）。配合单灯盘单 `SHADOW_CUBE` `OmniLight3D` 与分楼层 + 2D 网格可见性/视锥灯光裁剪，将活跃阴影灯稳定压在 **`20–28` 盏**（`< 19%` 图集占用），杜绝阴影槽溢出导致的无阴影穿墙漏光与旋转/抬头阴影跳变。
 - **D3D12 描述符堆与 Jolt 物理上限铁律（防止远距探索黑屏与穿墙）**：
   - `rendering/rendering_device/d3d12/max_resource_descriptors = 524288`。在 Godot 4.8 的 D3D12 实机测试中，连续跨区块并转动视角可耗尽原先的 `262144` 个资源描述符。此时 Forward+ 无法绑定 `set (1)`，部分视角会整帧变黑。阴影图集仍为 148 槽。
   - `physics/jolt_physics_3d/limits/max_bodies = 32768`（默认 `10240` 在多区块密集隔断中会逼近上限导致新墙体丢失物理碰撞）。
@@ -24,10 +24,10 @@
 
 - **严禁启用 `SDFGI`**（`sdfgi_enabled = false`）：封闭单色室内隔断中，`SDFGI` 存在“开遮挡出墙面水平探针条带、关遮挡穿墙漏光”的结构性两难，且大地图流式移动易发生级联漂移。
 - **像素级深度遮挡间接光栈**：
-  - **全分辨率 `SSIL`**：`radius = 5.8`、`intensity = 1.85`、`sharpness = 0.90`、`normal_rejection = 0.94` —— 严格依据深度缓冲在门洞与拐角产生真实黄墙溢色，零穿墙漏光、零横带。
-  - **稳定克制 `SSAO`**：`radius = 0.85`、`intensity = 1.65`、`power = 1.65`、`light_affect = 0.28`（切忌把 `SSAO` 推到极端强力去硬拉墙脚阴影，否则叠加 `multi_bounce_occlusion` 在俯仰角切换时会出现剧烈明暗跳变）。
-  - **全分辨率 `Hi-Z SSR`**：`max_steps = 96`、`fade_in = 0.12`、`depth_tolerance = 0.18`，呈现潮湿地毯隐约反光。
-  - **动态高光探针 `DynamicReflectionProbe`**：跟随玩家区块移动并 `UPDATE_ONCE`，**必须设为 `AMBIENT_DISABLED`（`ambient_color_energy = 0.0`）**，仅提供高光反射回退而不冲淡暗角阴影。
+  - **半分辨率 `SSIL`（双边上采样 + `TAA`）**：`radius = 5.8`、`intensity = 1.85`、`sharpness = 0.90`、`normal_rejection = 0.94` —— 严格依据深度缓冲在门洞与拐角产生真实低频黄墙溢色，零穿墙漏光、零横带。
+  - **全分辨率稳定克制 `SSAO`**：`radius = 0.85`、`intensity = 1.65`、`power = 1.65`、`light_affect = 0.28`（切忌把 `SSAO` 推到极端强力去硬拉墙脚阴影，否则叠加 `multi_bounce_occlusion` 在俯仰角切换时会出现剧烈明暗跳变）。
+  - **半分辨率 `Hi-Z SSR`（配合 `TAA` 与粗糙地毯预滤波）**：`max_steps = 48`、`fade_in = 0.12`、`depth_tolerance = 0.18`，呈现潮湿地毯隐约反光。
+  - **动态高光探针 `DynamicReflectionProbe`**：`size = 26×3.1×26m`、`max_distance = 22m`，跟随玩家跨约 `16m` 移动并 `UPDATE_ONCE`（避免每过一个区块都全量刷新导致帧抖动），**必须设为 `AMBIENT_DISABLED`（`ambient_color_energy = 0.0`）**，仅提供高光反射回退而不冲淡暗角阴影。
   - **极克制环境底噪**：暖橄榄黄 `ambient_light_energy = 0.056`（严格 `≤ 0.06`），确保无灯凹室深沉压抑但不死黑，仍可隐约辨认暗部壁纸与防撞条层次。
   - **色调映射与体积雾**：`AgX`（`exposure = 1.08`、`white = 7.2`、`contrast = 1.26`）；低密度 `VolumetricFog`（`density = 0.0068`、`length = 38.0`、`temporal_reprojection_amount = 0.92`）；高阈值微辉光（`hdr_threshold = 1.18`、`bloom = 0.075`）。
 
@@ -51,22 +51,20 @@
 
 ---
 
-## 4. 灯具双层光源结构与淡出铁律（`tools/build_modular_kit.gd`）
+## 4. 灯具光源结构与淡出铁律（`tools/build_modular_kit.gd`）
 
-每盏点亮的嵌入式荧光灯盘（`mod_troffer_og_lit.tscn` / `mod_troffer_og_aged.tscn`）封装双层物理光源：
+每盏点亮的无限迷宫嵌入式荧光灯盘（`mod_troffer_og_lit.tscn` / `mod_troffer_og_aged.tscn`）采用单灯高精度线性立方体阴影方案（归档单房间 `room0_archive` 保留原双层 `AreaLight3D` + `OmniLight3D` 基线）：
 
-1. **主面光 `AreaLight3D`（`FluorescentAreaLight`）**：
-   - 安装高度 `Y = -0.048m`（低于墙顶收边条底部，避免收边条投出水平暗带），尺寸 `0.54m × 1.14m`，绑定双管亮度纹理（`troffer_area_tex.png` / `troffer_area_aged_tex.png`）。
-   - 参数基线：正常 `energy = 6.8` / 老化 `4.0`，`area_range = 10.8m`，`attenuation = 1.72`，`shadow_bias = 0.016`，`shadow_normal_bias = 0.42`（不可过低如 `0.18`，否则墙面出现微弱斜向自阴影波纹），开启 Contact Shadows。
+1. **无限迷宫统一荧光主光源 `OmniLight3D`（`FluorescentMainLight`，`SHADOW_CUBE`）**：
+   - 安装高度 `Y = -0.055m`（贴近灯罩平面并低于墙顶收边条底部）：利用余弦定律自然抑制紧邻吊顶矿棉板过曝，同时以 `90°` 无畸变线性立方体阴影（**严禁** `SHADOW_DUAL_PARABOLOID` 与大角度 `SpotLight3D`）彻底杜绝走廊弧形截光边、远墙顶沿暗带与大角度透视畸变，并将每灯盘阴影灯数减半。
+   - **阴影偏移与宽柔边铁律**：Godot 4 `OmniLight3D` 立方体阴影存储径向欧氏深度，**严禁**直接沿用 `AreaLight3D`/`SpotLight3D` 的极小 `shadow_bias`（`0.018–0.020` 会导致掠射前景墙出现 45° 斜向同心自阴影条纹）；必须采用 `shadow_bias = 0.13`、`shadow_normal_bias = 1.65` 彻底消除斜向自阴影，同时以 `shadow_blur = 3.80`（配合 `TAA` + `Screen-Space Contact Shadows` + `FloorContactAO`）在零 PCSS 开销下兼顾**地毯宽幅柔和荧光半影**与**墙脚紧实接地阴影**。
+   - 参数基线：正常 `energy = 1.98` / 老化 `1.15`，`omni_range = 9.5m`，`omni_attenuation = 1.54`，`light_size = 0.0`，`light_specular = 0.85`，`shadow_bias = 0.13`，`shadow_normal_bias = 1.65`，`shadow_blur = 3.80`，开启 Contact Shadows（`blur = 0.55`）与体积雾注入（`0.48` / `0.32`）。
    - 淡出：`distance_fade_begin = 30.0m`、`distance_fade_shadow = 31.0m`、`length = 6.0m`。
-2. **天花板/洗墙间接补光 `OmniLight3D`（`FluorescentBounceLight`）**：
-   - 下探至 `Y = -0.38m` 以自然照亮周围暖米白矿棉板吊顶并柔和过渡亮暗边界。
-   - **必须使用线性 `SHADOW_CUBE`**（`light_size = 0.0`，**严禁**使用 `SHADOW_DUAL_PARABOLOID`）。
-   - 参数基线：正常 `energy = 0.72` / 老化 `0.40`，`omni_range = 8.4m`，`attenuation = 1.66`，`shadow_bias = 0.018`，`shadow_normal_bias = 0.38`。
-   - 淡出：`distance_fade_begin = 20.0m`、`distance_fade_shadow = 21.0m`、`length = 5.0m`。
+2. **归档单房间双层基线（`mod_troffer_lit.tscn`）**：
+   - 保留 `AreaLight3D`（`FluorescentAreaLight`，`energy = 5.2`、`area_range = 10.5m`）+ 吊顶补光 `OmniLight3D`（`FluorescentBounceLight`，`SHADOW_CUBE`，`energy = 0.88`）。
 3. **淡出顺序铁律**：
    - **所有室内隔断光源必须满足 `distance_fade_shadow >= distance_fade_begin`**，严禁阴影先于灯光熄灭导致远距无阴影穿墙漏光。
-   - `AreaLight3D` 满亮距离（`30m`）须大于迷宫最大直线视距（`~28m`），彻底杜绝“远端灯罩发光但下方走廊全黑”的穿帮。
+   - 主光源满亮距离（`30m`）须大于迷宫最大直线视距（`~28m`），彻底杜绝“远端灯罩发光但下方走廊全黑”的穿帮。
 
 ---
 
