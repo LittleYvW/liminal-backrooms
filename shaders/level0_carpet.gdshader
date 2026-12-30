@@ -25,6 +25,10 @@ uniform vec2 damp_phase_offset = vec2(0.58594, 0.64844);
 uniform float wear_variation : hint_range(0.0, 0.35) = 0.11;
 uniform float regional_drift : hint_range(0.0, 0.25) = 0.06;
 
+// Optional world XZ centre and radius in metres. The other surfaces in
+// ArchVisualMesh use instance slots 0–4 for wallpaper.
+instance uniform vec3 damp_patch : instance_index(5) = vec3(0.0);
+
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
 
@@ -80,14 +84,42 @@ void fragment() {
 	float damp_field = mask_damp.r * 0.56 + mask_damp.g * 0.28 + mask_warp.b * 0.16;
 	float damp_detail = mask_damp.b * 0.58 + mask_warp.g * 0.42;
 
+	// Wet pile wicks out from the partition. A thin film collects farther
+	// into the aisle, crossing the chunk boundary in world coordinates.
+	float film = 0.0;
+	float falloff = 0.0;
+	if (damp_patch.z > 0.0) {
+		vec2 local = wp - damp_patch.xy;
+		falloff = 1.0 - smoothstep(0.5 * damp_patch.z, damp_patch.z, length(local - vec2(0.85, -0.56)));
+		vec2 wick = local + warp_off * 0.35;
+		vec2 pool = wick - vec2(1.8, -1.65);
+		wick.y -= 0.34 * max(wick.x, 0.0);
+		wick.x *= wick.x < 0.0 ? 0.85 : 0.13;
+		float streak = 1.0 - smoothstep(0.05, 1.0, length(wick / vec2(1.0, 2.14)));
+
+		pool.y -= 0.12 * pool.x;
+		float radius = length(pool / vec2(2.15, 1.60));
+		float soaked = 1.0 - smoothstep(0.96, 1.70, radius);
+		float edge = radius - 0.86 * (damp_detail - 0.5) - 0.34 * (nap_b - 0.5);
+		film = falloff * (1.0 - smoothstep(0.25, 1.0, edge));
+		float moisture = 0.54 + max(0.27 * streak, 0.19 * soaked) + 0.17 * (damp_field - 0.55);
+		damp_field = mix(damp_field, moisture, falloff);
+	}
+
 	// Two-tier sparse physical moisture model (~72% dry matte carpet, ~28% organic damp zones with soaked cores)
 	float local_cov = clamp(damp_coverage + (mask_region.g - 0.5) * 0.10, 0.14, 0.62);
 	float threshold = mix(0.74, 0.56, local_cov);
 	float damp_apron = smoothstep(threshold - 0.09, threshold + 0.14, damp_field);
 	float wet_core = smoothstep(threshold - 0.03, threshold + 0.22, damp_field + (damp_detail - 0.5) * 0.14);
-	// Smooth C1-continuous damp-fiber gradient (eliminates hard liquid-puddle shoreline!)
-	float wet_sheen_mask = wet_core * wet_core;
 	float damp_total = clamp(damp_apron * 0.44 + wet_core * 0.56, 0.0, 1.0);
+
+	// At grazing angles the surface reflection masks absorption in the pile.
+	// Keep the saturated fringe darker and softer than the film.
+	float grazing = 1.0 - ndv;
+	damp_total *= 1.0 - film * grazing * grazing;
+	float sheen = max(wet_core * (1.0 - 0.55 * falloff), film);
+	float wet_sheen_mask = sheen * sheen;
+	wet_core = max(wet_core, film);
 
 	// Restrained foot-traffic, pile-nap & regional tonal wear across seamless broadloom carpet
 	float traffic_nap = ((nap_a * 0.58 + nap_b * 0.42) - 0.5) * 2.0;
@@ -104,7 +136,6 @@ void fragment() {
 	);
 
 	// Dry short-pile grazing scatter (suppressed in damp matted cores so dry/wet contrast reads photographically at grazing distance!)
-	float grazing = 1.0 - ndv;
 	float is_horizontal = smoothstep(0.45, 0.85, an.y);
 	float dry_pile_scatter = grazing * grazing * is_horizontal * (1.0 - damp_apron * 0.88) * pile_grazing_lift;
 	damp_albedo *= vec3(1.0 + dry_pile_scatter * 1.02, 1.0 + dry_pile_scatter * 0.98, 1.0 + dry_pile_scatter * 0.86);

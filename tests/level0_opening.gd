@@ -47,6 +47,16 @@ func _check_crop(camera: Camera3D, world: Level0World) -> void:
 			_check(error <= 3.0, "%s %s at %s off by %.2f px" % [size, kind, target, error])
 
 
+func _check_jamb(space: PhysicsDirectSpaceState3D, jamb: Vector2, splay: float, direction: Vector3) -> void:
+	# Sample both sides of the centreline. A box would pass a centre-only ray.
+	for dz: float in [-0.12, 0.0, 0.12]:
+		var start := Vector3(7.8, 1.0, jamb.y + dz)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(start, start + direction * 1.5))
+		var expected_x := jamb.x + dz * splay
+		_check(not hit.is_empty() and absf(hit.position.x - expected_x) < 0.01,
+				"Jamb collision at %s, expected x = %.3f" % [start, expected_x])
+
+
 func _run() -> void:
 	# The headless main window can be only 64x64. Force both aspect ratios.
 	var viewport := SubViewport.new()
@@ -70,11 +80,9 @@ func _run() -> void:
 		_check(pose.is_equal_approx(camera.global_transform) and camera.fov == initial_fov, "Opening drift")
 	_check_crop(camera, world)
 
-	# The collision surface must follow the angled cut at the left jamb.
 	var space := player.get_world_3d().direct_space_state
-	var start := Vector3(7.8, 1, Level0World.OG_LEFT_JAMB.y)
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(start, start + Vector3.LEFT))
-	_check(not hit.is_empty() and absf(hit.position.x - Level0World.OG_LEFT_JAMB.x) < 0.01, "Left jamb collision")
+	_check_jamb(space, Level0World.OG_LEFT_JAMB, Level0World.OG_LEFT_SPLAY, Vector3.LEFT)
+	_check_jamb(space, Level0World.OG_RIGHT_JAMB, Level0World.OG_RIGHT_SPLAY, Vector3.RIGHT)
 
 	# A tap advances the lens only as far as the player actually moved.
 	Input.action_press("move_forward")

@@ -31,10 +31,11 @@ const CHUNK_SIZE := CELL * CHUNK_CELLS # 14.40m
 const OG_START := Vector3(8.697, 0.0, 13.529)
 const OG_BACK_BAY := Vector3i(0, 0, -1)
 # Endpoints on the wall centerlines, shared by the meshes and occluders.
-const OG_JAMB_SPLAY := 0.35
-const OG_LEFT_JAMB := Vector2(6.978 - OG_JAMB_SPLAY * HALF_WALL, 10.136)
+const OG_LEFT_SPLAY := 0.35
+const OG_RIGHT_SPLAY := -0.42
+const OG_LEFT_JAMB := Vector2(6.978 - OG_LEFT_SPLAY * HALF_WALL, 10.136)
 const OG_LEFT_START := OG_LEFT_JAMB - Vector2(2.0 * CELL + WALL_T, 0.0)
-const OG_RIGHT_JAMB := Vector2(8.690, 10.226)
+const OG_RIGHT_JAMB := Vector2(8.690 - OG_RIGHT_SPLAY * HALF_WALL, 10.226)
 const OG_RETURN := Vector2(3.31, 2.94)
 # Leave a full tile of clearance below the third troffer.
 const OG_JOINT := Vector2(OG_RETURN.x + HALF_WALL, -0.60)
@@ -874,14 +875,12 @@ func _prepare_chunk_recipe(cc: Vector3i, epoch: int) -> Dictionary:
 			for z in [1, 2]:
 				v_style[5][z] = WallStyle.BUMPER
 				v_pat[5][z] = WallPattern.ARROW
-			for fk in [Vector2i(2, 2), Vector2i(2, 1), Vector2i(2, 0), Vector2i(3, 5)]:
+			for fk in [Vector2i(2, 2), Vector2i(2, 1), Vector2i(2, 0), Vector2i(4, 0),
+					Vector2i(2, 5), Vector2i(4, 5), Vector2i(4, 3)]:
 				fitted_keys[fk] = true
 			ceil_modes[Vector2i(3, 2)] = "vent"
 			ceil_rots[Vector2i(3, 2)] = 270.0
 			ceil_modes[Vector2i(0, 3)] = "aged"
-			ceil_modes[Vector2i(1, 5)] = "aged"
-			ceil_modes[Vector2i(4, 1)] = "lit"
-			ceil_modes[Vector2i(4, 3)] = "lit"
 			# Conservative occluder quads inside OG spawn full-height foreground & return walls
 			_add_line_occluder(occ_quads, OG_LEFT_START, OG_LEFT_JAMB, H)
 			_add_line_occluder(occ_quads, OG_RIGHT_JAMB, Vector2(12.58, OG_RIGHT_JAMB.y), H)
@@ -1501,6 +1500,10 @@ func _commit_chunk_from_job(cc: Vector3i, recipe: Dictionary, geom: Dictionary) 
 		GeometryInstance3D.GI_MODE_STATIC
 	)
 	if m_arch != null:
+		if cc == Vector3i.ZERO or cc == OG_BACK_BAY:
+			# The damp patch crosses the seam in front of the divider.
+			var patch := OG_DIVIDER_END + Vector2(0.0, 1.24)
+			m_arch.set_instance_shader_parameter("damp_patch", Vector3(patch.x, patch.y, 3.9))
 		chunk_node.add_child(m_arch)
 
 	var m_shadow := Level0ChunkBatcher.commit_shadow_proxy(geom["shadow_proxy"] as Array)
@@ -1658,21 +1661,23 @@ func _populate_og_hero_overrides(
 		_og_wall(root, OG_RETURN_FOOT, OG_RETURN, WallStyle.CORRIDOR, WallPattern.PLAIN, false)
 		_og_wall(root, OG_JOINT, OG_DIVIDER_END, WallStyle.DROPPED, WallPattern.STRIPES, false)
 
-		fitted_bays[Vector2i(2, 2)] = _og_ceiling(21.5, ^"Tile_1_1", 7.8, 0.78)
-		fitted_bays[Vector2i(2, 1)] = _og_ceiling(21.6, ^"Tile_2_1")
+		fitted_bays[Vector2i(2, 2)] = _og_ceiling(11.2, ^"Tile_1_1", 7.8, 0.78)
+		fitted_bays[Vector2i(2, 1)] = _og_ceiling(17.8, ^"Tile_2_1")
 		fitted_bays[Vector2i(2, 0)] = _og_ceiling(1.6, ^"Tile_3_1")
-		var entrance := _og_ceiling(13.5)
-		entrance.rotation.y = PI
-		var entrance_lamp := _get_troffer_main_light(entrance.get_node("Troffer"))
-		if entrance_lamp is OmniLight3D:
-			entrance_lamp.light_projector = _og_entrance_profile
-			entrance_lamp.rotation.x = PI * 0.5
-			entrance_lamp.light_energy *= 2.35
-			entrance_lamp.light_color = Color(0.90, 1.0, 0.875)
-			entrance_lamp.light_volumetric_fog_energy = 0.065
-		fitted_bays[Vector2i(3, 5)] = entrance
+		# Bias the source towards the aisle end of the diffuser so the
+		# return wall's shadow clears the wet carpet beside the divider.
+		var aisle := _og_ceiling(18.2, ^"Tile_2_0", 6.8)
+		var aisle_lamp := _get_troffer_main_light(aisle.get_node("Troffer")) as OmniLight3D
+		aisle_lamp.position = Vector3(0.16, aisle_lamp.position.y, -0.46)
+		aisle_lamp.light_color = Color(0.88, 0.98, 0.97)
+		fitted_bays[Vector2i(4, 0)] = aisle
+		# The rear left panel throws the dotted jamb's shadow into the room.
+		# The beams on either side of the chevron wall meet at its front corner.
+		fitted_bays[Vector2i(2, 5)] = _og_doorway_ceiling(^"Tile_1_1", Vector2(-0.16, -0.50), 8.5, 6.4)
+		fitted_bays[Vector2i(4, 5)] = _og_doorway_ceiling(^"Tile_2_0", Vector2(0.18, 0.20), 8.4, 5.42)
+		fitted_bays[Vector2i(4, 3)] = _og_doorway_ceiling(^"Tile_1_0", Vector2(0.0, -0.49), 13.2, 5.36, true)
 	else:
-		fitted_bays[Vector2i(2, 4)] = _og_ceiling(13.0, ^"Tile_0_1")
+		fitted_bays[Vector2i(2, 4)] = _og_ceiling(9.4, ^"Tile_0_1")
 		fitted_bays[Vector2i(2, 3)] = _og_ceiling(9.3)
 		fitted_bays[Vector2i(4, 4)] = _og_ceiling(14.3)
 
@@ -1719,8 +1724,8 @@ func _og_light_profile(entrance: bool) -> Texture2D:
 		gradient.offsets = PackedFloat32Array([0.0, 0.14, 0.21, 0.255, 0.31, 0.38, 0.48, 0.55, 1.0])
 		gradient.colors = PackedColorArray([
 			Color(1, 0.99, 0.94, 0.36), Color(1, 0.99, 0.95, 0.44), Color(1, 1, 1, 0.70),
-			Color.WHITE, Color(1, 1, 1, 0.78), Color(1, 0.985, 0.935, 0.53),
-			Color(1, 0.97, 0.82, 0.22), Color(0.98, 0.96, 0.90, 0.08), Color(0.98, 0.96, 0.90, 0.08),
+			Color(1, 1, 1, 0.90), Color(1, 1, 1, 0.90), Color(1, 0.985, 0.935, 0.47),
+			Color(1, 0.97, 0.82, 0.195), Color(0.98, 0.96, 0.90, 0.08), Color(0.98, 0.96, 0.90, 0.08),
 		])
 	else:
 		gradient.offsets = PackedFloat32Array([0.0, 0.15, 0.245, 0.32, 0.40, 0.455, 0.500, 0.503, 0.508, 0.530, 0.62, 0.80, 1.0])
@@ -1747,7 +1752,7 @@ func _og_light_profile(entrance: bool) -> Texture2D:
 	return ImageTexture.create_from_image(profile)
 
 
-func _og_ceiling(energy: float, slot := NodePath(), reach := 9.5, diffuser_power := 0.95) -> Node3D:
+func _og_ceiling_bay(slot: NodePath, diffuser_power: float) -> Node3D:
 	var bay: Node3D
 	if slot.is_empty():
 		bay = _scn_ceil_lit.instantiate()
@@ -1761,6 +1766,27 @@ func _og_ceiling(energy: float, slot := NodePath(), reach := 9.5, diffuser_power
 		tile.free()
 		bay.add_child(fixture)
 
+	var diffuser := _find_first_mesh_instance(bay.get_node("Troffer/PrismaticDiffuser"))
+	diffuser.set_instance_shader_parameter("inst_flicker", diffuser_power)
+	return bay
+
+
+func _og_doorway_ceiling(slot: NodePath, offset: Vector2, energy: float, reach: float, inside := false) -> Node3D:
+	var bay := _og_ceiling_bay(slot, 0.64)
+	var lamp := bay.get_node("Troffer/FluorescentMainLight") as OmniLight3D
+	# Offsets are across and along the 0.6 x 1.2 m diffuser, in metres.
+	lamp.position += Vector3(offset.x, 0.0, offset.y)
+	lamp.light_projector = _og_row_profile if inside else _og_entrance_profile
+	lamp.rotation.x = PI * 0.5
+	lamp.light_energy = energy
+	lamp.omni_range = reach
+	lamp.light_color = Color(0.967, 0.978, 0.815) if inside else Color(0.91, 1.0, 0.89)
+	lamp.light_volumetric_fog_energy = 0.065
+	return bay
+
+
+func _og_ceiling(energy: float, slot := NodePath(), reach := 9.5, diffuser_power := 0.95) -> Node3D:
+	var bay := _og_ceiling_bay(slot, 0.64 if slot.is_empty() else diffuser_power)
 	var main_lt := _get_troffer_main_light(bay.get_node("Troffer"))
 	var bounce := bay.get_node_or_null("Troffer/FluorescentBounceLight") as OmniLight3D
 	if main_lt is OmniLight3D:
@@ -1788,8 +1814,6 @@ func _og_ceiling(energy: float, slot := NodePath(), reach := 9.5, diffuser_power
 	main_lt.light_volumetric_fog_energy = 0.065 if main_lt.light_projector else 0.18
 	if bounce != null:
 		bounce.light_energy = 1.18 if slot.is_empty() else minf(0.88, energy * 0.11)
-	var diffuser := _find_first_mesh_instance(bay.get_node("Troffer/PrismaticDiffuser"))
-	diffuser.set_instance_shader_parameter("inst_flicker", 0.64 if slot.is_empty() else diffuser_power)
 	return bay
 
 
@@ -1846,11 +1870,11 @@ func _og_wall(root: Node3D, start: Vector2, finish: Vector2, style: int, pat: in
 	var tint := Vector3.ONE
 	match pat:
 		WallPattern.ARROW:
-			tint = Vector3(0.85, 0.87, 0.875)
+			tint = Vector3(0.985, 1.0, 1.04)
 		WallPattern.DOTS:
 			repeat_m = Vector2(1.16, 1.62)
 			contrast = 0.78
-			tint = Vector3(1.28, 1.245, 1.10)
+			tint = Vector3(1.33, 1.32, 1.20)
 		WallPattern.STRIPES:
 			repeat_m.x = 2.16
 			contrast = 2.15
@@ -1865,21 +1889,27 @@ func _og_wall(root: Node3D, start: Vector2, finish: Vector2, style: int, pat: in
 			surface.set_instance_shader_parameter("paper_tint", tint)
 			surface.set_instance_shader_parameter("chevron_print", pat == WallPattern.ARROW)
 			if model.name == &"EndcapModel" and pat == WallPattern.DOTS:
-				surface.set_instance_shader_parameter("edge_finish", Vector4(0.44, 0.446, 0.42, 0.32))
+				surface.set_instance_shader_parameter("edge_finish", Vector4(0.90, 0.95, 1.0, 0.38))
 	if finish == OG_LEFT_JAMB:
-		_splay_entrance_wall(run, start.distance_to(finish))
+		_splay_entrance_wall(run, start.distance_to(finish), OG_LEFT_SPLAY)
+	elif start == OG_RIGHT_JAMB:
+		_splay_entrance_wall(run, start.distance_to(finish), OG_RIGHT_SPLAY)
 	root.add_child(run)
 
 
-func _splay_entrance_wall(run: Node3D, length: float) -> void:
+func _splay_entrance_wall(run: Node3D, length: float, splay: float) -> void:
 	# Cut the reveals on a bias without changing the 32 cm wall depth. Apply
 	# the same cut to panel joins, cap seals and the carpet contact strips.
 	var cut := Basis.IDENTITY
-	cut.z.x = OG_JAMB_SPLAY
+	cut.z.x = splay
 	for body in run.find_children("*", "StaticBody3D", true, false):
 		body.free()
 	for panel: Node3D in run.get_children():
 		panel.transform = Transform3D(cut, Vector3.ZERO) * panel.transform
+		# The outlet follows the front face but its housing stays square.
+		var outlet := panel.get_node_or_null("OutletModel") as Node3D
+		if outlet:
+			outlet.basis = cut.inverse() * outlet.basis
 
 	# Jolt boxes must stay orthogonal. A single hull follows the two angled ends.
 	var corners := PackedVector3Array()
