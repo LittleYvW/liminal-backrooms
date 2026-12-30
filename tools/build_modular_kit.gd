@@ -226,7 +226,7 @@ func _pack_troffer_prefab(path: String, root_name: String, variant: String) -> v
 		diffuser_path = "res://assets/models/troffer_diffuser_aged.glb"
 
 	var pane := _inst_glb(diffuser_path, "PrismaticDiffuser")
-	pane.position = Vector3(0.0, 0.004, 0.0)
+	pane.position = Vector3(0.0, 0.0115, 0.0)
 	root.add_child(pane)
 
 	if variant != "unlit":
@@ -359,33 +359,33 @@ func _pack_ceiling_bay_prefab(path: String, root_name: String, mode: String) -> 
 				tr_scn = troffer_scene_aged
 			var tr_inst: Node3D = tr_scn.instantiate()
 			tr_inst.name = "Troffer"
-			tr_inst.position = Vector3(x_centers[ix], 0.002, 0.0)
+			tr_inst.position = Vector3(x_centers[ix], 0.0035, 0.0)
 			root.add_child(tr_inst)
 
 			for z_half_idx in range(2):
 				var zh := -0.90 if z_half_idx == 0 else 0.90
 				var th := _inst_glb("res://assets/models/ceiling_tile_60x60.glb", "TileHalf_%d" % z_half_idx)
-				th.position = Vector3(x_centers[ix], 0.0020, zh)
+				th.position = Vector3(x_centers[ix], 0.0038, zh)
 				root.add_child(th)
 		elif mode == "vent" and ix == 2:
 			# Bay ix=2 (x = +0.30): South half is normal 60x120 tile, North half split into 60x60 HVAC vent + 60x60 tile
 			var tm_s := _inst_glb("res://assets/models/ceiling_tile_60x120.glb", "Tile_2_1")
-			tm_s.position = Vector3(x_centers[ix], 0.0020, 0.60)
+			tm_s.position = Vector3(x_centers[ix], 0.0038, 0.60)
 			root.add_child(tm_s)
 
 			var vent := _inst_glb("res://assets/models/ceiling_hvac_60x60.glb", "HvacVent")
-			vent.position = Vector3(x_centers[ix], 0.0020, -0.90)
+			vent.position = Vector3(x_centers[ix], 0.0038, -0.90)
 			root.add_child(vent)
 
 			var th_m := _inst_glb("res://assets/models/ceiling_tile_60x60.glb", "TileHalfVent")
-			th_m.position = Vector3(x_centers[ix], 0.0020, -0.30)
+			th_m.position = Vector3(x_centers[ix], 0.0038, -0.30)
 			root.add_child(th_m)
 		else:
 			for iz in range(2):
 				var tm := _inst_glb("res://assets/models/ceiling_tile_60x120.glb", "Tile_%d_%d" % [ix, iz])
-				tm.position = Vector3(x_centers[ix], 0.0020, z_centers[iz])
+				tm.position = Vector3(x_centers[ix], 0.0038, z_centers[iz])
 				if mode == "sag" and ix == 2 and iz == 1:
-					tm.position = Vector3(x_centers[ix] + 0.008, 0.014, z_centers[iz] - 0.010)
+					tm.position = Vector3(x_centers[ix] + 0.008, 0.016, z_centers[iz] - 0.010)
 					tm.rotation_degrees = Vector3(1.1, 0.4, -1.7)
 				root.add_child(tm)
 
@@ -404,10 +404,10 @@ func _pack_stairwell_prefab(path: String) -> void:
 	var scn_ceil_plain: PackedScene = load("res://scenes/modules/mod_ceiling_plain_240.tscn")
 	var top_y := FLOOR_H + H
 	var bay_defs := [
-		["CeilSW", Vector3(-1.20, top_y, 1.20), scn_ceil_lit, 0.0],
-		["CeilNW", Vector3(-1.20, top_y, -1.20), scn_ceil_plain, 0.0],
-		["CeilNE", Vector3(1.20, top_y, -1.20), scn_ceil_lit, 180.0],
-		["CeilSE", Vector3(1.20, top_y, 1.20), scn_ceil_plain, 0.0],
+		["CeilSW", Vector3(-1.20, top_y, 1.20), scn_ceil_lit, 90.0],
+		["CeilNW", Vector3(-1.20, top_y, -1.20), scn_ceil_plain, 90.0],
+		["CeilNE", Vector3(1.20, top_y, -1.20), scn_ceil_lit, 270.0],
+		["CeilSE", Vector3(1.20, top_y, 1.20), scn_ceil_plain, 90.0],
 	]
 	for b in bay_defs:
 		var inst: Node3D = (b[2] as PackedScene).instantiate()

@@ -1,21 +1,21 @@
-[gd_resource type="StandardMaterial3D" load_steps=5 format=3]
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/textures/hvac_vent_albedo.png" id="1_alb"]
-[ext_resource type="Texture2D" path="res://assets/textures/hvac_vent_normal.png" id="2_nrm"]
-[ext_resource type="Texture2D" path="res://assets/textures/hvac_vent_roughness.png" id="3_rgh"]
-[ext_resource type="Texture2D" path="res://assets/textures/hvac_vent_ao.png" id="4_ao"]
+[ext_resource type="Shader" path="res://shaders/level0_ceiling_hvac.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://assets/textures/hvac_vent_albedo.png" id="2_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/hvac_vent_normal.png" id="3_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/hvac_vent_roughness.png" id="4_rgh"]
+[ext_resource type="Texture2D" path="res://assets/textures/hvac_vent_ao.png" id="5_ao"]
 
 [resource]
-diffuse_mode = 1
-albedo_color = Color(0.96, 0.95, 0.90, 1)
-albedo_texture = ExtResource("1_alb")
-metallic = 0.25
-metallic_specular = 0.55
-roughness = 0.92
-roughness_texture = ExtResource("3_rgh")
-normal_enabled = true
-normal_scale = 1.25
-normal_texture = ExtResource("2_nrm")
-ao_enabled = true
-ao_light_affect = 0.35
-ao_texture = ExtResource("4_ao")
+render_priority = 0
+shader = ExtResource("1_sh")
+shader_parameter/albedo_tex = ExtResource("2_alb")
+shader_parameter/normal_tex = ExtResource("3_nrm")
+shader_parameter/roughness_tex = ExtResource("4_rgh")
+shader_parameter/ao_tex = ExtResource("5_ao")
+shader_parameter/albedo_tint = Color(0.965, 0.952, 0.90, 1)
+shader_parameter/normal_strength = 0.85
+shader_parameter/bounce_strength = 0.186
+shader_parameter/bounce_tint = Color(0.99, 0.938, 0.72, 1)
+shader_parameter/direct_strength = 0.042
+shader_parameter/prox_tame_strength = 0.42

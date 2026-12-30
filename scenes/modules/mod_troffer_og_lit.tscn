@@ -3,14 +3,14 @@
 [ext_resource type="PackedScene" path="res://assets/models/troffer_housing.glb" id="1_608e5"]
 [ext_resource type="PackedScene" path="res://assets/models/troffer_diffuser.glb" id="2_5eefv"]
 
-[node name="ModTrofferOgLit" type="Node3D" unique_id=2130159021]
+[node name="ModTrofferOgLit" type="Node3D" unique_id=1945277041]
 
-[node name="TrofferHousing" type="Node3D" parent="." unique_id=645744940 instance=ExtResource("1_608e5")]
+[node name="TrofferHousing" type="Node3D" parent="." unique_id=77894429 instance=ExtResource("1_608e5")]
 
-[node name="PrismaticDiffuser" type="Node3D" parent="." unique_id=1678820543 instance=ExtResource("2_5eefv")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.004, 0)
+[node name="PrismaticDiffuser" type="Node3D" parent="." unique_id=1843780352 instance=ExtResource("2_5eefv")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0115, 0)
 
-[node name="FluorescentMainLight" type="OmniLight3D" parent="." unique_id=2070669442]
+[node name="FluorescentMainLight" type="OmniLight3D" parent="." unique_id=5384970]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.055, 0)
 light_color = Color(0.975, 0.976, 0.74, 1)
 light_energy = 1.98

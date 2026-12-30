@@ -1039,15 +1039,18 @@ func _prepare_chunk_recipe(cc: Vector3i, epoch: int) -> Dictionary:
 					mesh_ops.append(["floor_ao_pillar_48", Level0ChunkBatcher.BUCKET_FLOOR_AO, pil_pos, 0, Vector3.ONE, Transform3D.IDENTITY, null])
 					colliders.append([Vector3(pil_pos.x, H * 0.5, pil_pos.z), Vector3(PILLAR_W, H, PILLAR_W), 0])
 
+		# Whole-floor seamless 60x120 T-bar grid aligned with the OG hero room (90/270 deg only)
 		var light_axis_x := (_hash_int(s, 210, 211, 212) % 2 == 0)
 		var row_offset := _hash_int(s, 213, 214, 215) % 2
-		var tube_rot := 90.0 if light_axis_x else 0.0
+		const GRID_ROT_A := 90.0
+		const GRID_ROT_B := 270.0
 
 		for lx in range(CHUNK_CELLS):
 			for lz in range(CHUNK_CELLS):
 				var cell_key := Vector2i(lx, lz)
 				if skip_cells.has(cell_key):
 					continue
+				ceil_rots[cell_key] = GRID_ROT_A
 				var is_light_slot := false
 				if light_axis_x:
 					is_light_slot = ((lz == 1 + row_offset * 3) and (lx % 2 == 1)) or ((lz == 4 - row_offset * 3) and (lx == 0 or lx == 3))
@@ -1062,22 +1065,22 @@ func _prepare_chunk_recipe(cc: Vector3i, epoch: int) -> Dictionary:
 						ceil_modes[cell_key] = "aged"
 					else:
 						ceil_modes[cell_key] = "lit"
-					ceil_rots[cell_key] = tube_rot
+					ceil_rots[cell_key] = GRID_ROT_A
 				else:
 					var dr := _hash_f(s, lx, lz, 402)
-					if dr < 0.085:
+					if dr < 0.045:
 						ceil_modes[cell_key] = "vent"
-						ceil_rots[cell_key] = float((_hash_int(s, lx, lz, 403) % 4) * 90)
-					elif dr < 0.14:
+						ceil_rots[cell_key] = GRID_ROT_A if (_hash_int(s, lx, lz, 403) % 2 == 0) else GRID_ROT_B
+					elif dr < 0.070:
 						ceil_modes[cell_key] = "sag"
-						ceil_rots[cell_key] = float((_hash_int(s, lx, lz, 404) % 4) * 90)
+						ceil_rots[cell_key] = GRID_ROT_A if (_hash_int(s, lx, lz, 404) % 2 == 0) else GRID_ROT_B
 
 		if stair_up:
 			ceil_modes[Vector2i(2, 4)] = "lit"
-			ceil_rots[Vector2i(2, 4)] = 90.0
+			ceil_rots[Vector2i(2, 4)] = GRID_ROT_A
 		if stair_below:
 			ceil_modes[Vector2i(3, 4)] = "lit"
-			ceil_rots[Vector2i(3, 4)] = 90.0
+			ceil_rots[Vector2i(3, 4)] = GRID_ROT_A
 
 	# Emit batched floors, ceilings, merged floor/ceiling colliders & slab occluders
 	_emit_chunk_floors_and_ceilings(
@@ -1233,22 +1236,22 @@ func _emit_ceiling_bay_ops(
 	for ix in range(4):
 		var xc: float = x_centers[ix]
 		if has_troffer and ix == 1:
-			var tr_pos := bay_pos + bay_basis * Vector3(xc, 0.002, 0.0)
+			var tr_pos := bay_pos + bay_basis * Vector3(xc, 0.0035, 0.0)
 			if mode == "unlit":
 				mesh_ops.append(["troffer_housing", Level0ChunkBatcher.BUCKET_NO_SHADOW, tr_pos, rot_idx, Vector3.ONE, Transform3D.IDENTITY, null])
-				var diff_pos := bay_pos + bay_basis * Vector3(xc, 0.006, 0.0)
+				var diff_pos := bay_pos + bay_basis * Vector3(xc, 0.0150, 0.0)
 				mesh_ops.append(["troffer_diffuser_unlit", Level0ChunkBatcher.BUCKET_NO_SHADOW, diff_pos, rot_idx, Vector3.ONE, Transform3D.IDENTITY, null])
 			else:
 				troffers.append([tr_pos, rot_idx, mode, lx, lz, allow_flicker_roll, is_stair])
 
 			for z_half_idx in range(2):
 				var zh := -0.90 if z_half_idx == 0 else 0.90
-				var th_pos := bay_pos + bay_basis * Vector3(xc, 0.0020, zh)
+				var th_pos := bay_pos + bay_basis * Vector3(xc, 0.0038, zh)
 				mesh_ops.append(["ceiling_tile_60x60", Level0ChunkBatcher.BUCKET_NO_SHADOW, th_pos, rot_idx, Vector3.ONE, Transform3D.IDENTITY, null])
 		elif mode == "vent" and ix == 2:
-			var ts_pos := bay_pos + bay_basis * Vector3(xc, 0.0020, 0.60)
-			var vt_pos := bay_pos + bay_basis * Vector3(xc, 0.0020, -0.90)
-			var tm_pos := bay_pos + bay_basis * Vector3(xc, 0.0020, -0.30)
+			var ts_pos := bay_pos + bay_basis * Vector3(xc, 0.0038, 0.60)
+			var vt_pos := bay_pos + bay_basis * Vector3(xc, 0.0038, -0.90)
+			var tm_pos := bay_pos + bay_basis * Vector3(xc, 0.0038, -0.30)
 			mesh_ops.append(["ceiling_tile_60x120", Level0ChunkBatcher.BUCKET_NO_SHADOW, ts_pos, rot_idx, Vector3.ONE, Transform3D.IDENTITY, null])
 			mesh_ops.append(["ceiling_hvac_60x60", Level0ChunkBatcher.BUCKET_NO_SHADOW, vt_pos, rot_idx, Vector3.ONE, Transform3D.IDENTITY, null])
 			mesh_ops.append(["ceiling_tile_60x60", Level0ChunkBatcher.BUCKET_NO_SHADOW, tm_pos, rot_idx, Vector3.ONE, Transform3D.IDENTITY, null])
@@ -1258,12 +1261,12 @@ func _emit_ceiling_bay_ops(
 				if mode == "sag" and ix == 2 and iz == 1:
 					var sag_local := Transform3D(
 						Basis.from_euler(Vector3(deg_to_rad(1.1), deg_to_rad(0.4), deg_to_rad(-1.7))),
-						Vector3(xc + 0.008, 0.014, zc - 0.010)
+						Vector3(xc + 0.008, 0.016, zc - 0.010)
 					)
 					var full_xf := Transform3D(bay_basis, bay_pos) * sag_local
 					mesh_ops.append(["ceiling_tile_60x120", Level0ChunkBatcher.BUCKET_NO_SHADOW, Vector3.ZERO, -1, Vector3.ONE, full_xf, null])
 				else:
-					var t_pos := bay_pos + bay_basis * Vector3(xc, 0.0020, zc)
+					var t_pos := bay_pos + bay_basis * Vector3(xc, 0.0038, zc)
 					mesh_ops.append(["ceiling_tile_60x120", Level0ChunkBatcher.BUCKET_NO_SHADOW, t_pos, rot_idx, Vector3.ONE, Transform3D.IDENTITY, null])
 
 
@@ -1274,12 +1277,12 @@ func _emit_stairwell_ops(
 	var sw_mat := _get_wallpaper_mat(wp_primary, true)
 	mesh_ops.append(["stairwell_480", Level0ChunkBatcher.BUCKET_SHADOW_ARCH, sw_pos, 0, Vector3.ONE, Transform3D.IDENTITY, sw_mat])
 
-	# Upper shaft 4 ceiling bays at y = FLOOR_H + H = 6.40m
+	# Upper shaft 4 ceiling bays at y = FLOOR_H + H = 6.40m (aligned to unified 90/270 deg grid)
 	var top_y := FLOOR_H + H
-	_emit_ceiling_bay_ops(mesh_ops, troffers, sw_pos + Vector3(-1.20, top_y, 1.20), 0, "lit", 2, 3, false, true)
-	_emit_ceiling_bay_ops(mesh_ops, troffers, sw_pos + Vector3(-1.20, top_y, -1.20), 0, "plain", 2, 2, false, true)
-	_emit_ceiling_bay_ops(mesh_ops, troffers, sw_pos + Vector3(1.20, top_y, -1.20), 2, "lit", 3, 2, false, true)
-	_emit_ceiling_bay_ops(mesh_ops, troffers, sw_pos + Vector3(1.20, top_y, 1.20), 0, "plain", 3, 3, false, true)
+	_emit_ceiling_bay_ops(mesh_ops, troffers, sw_pos + Vector3(-1.20, top_y, 1.20), 1, "lit", 2, 3, false, true)
+	_emit_ceiling_bay_ops(mesh_ops, troffers, sw_pos + Vector3(-1.20, top_y, -1.20), 1, "plain", 2, 2, false, true)
+	_emit_ceiling_bay_ops(mesh_ops, troffers, sw_pos + Vector3(1.20, top_y, -1.20), 3, "lit", 3, 2, false, true)
+	_emit_ceiling_bay_ops(mesh_ops, troffers, sw_pos + Vector3(1.20, top_y, 1.20), 1, "plain", 3, 3, false, true)
 
 	# Stairwell outer box & landing colliders (exact match to build_modular_kit.gd)
 	colliders.append([sw_pos + Vector3(0.0, top_y * 0.5, -2.40), Vector3(5.12, top_y, 0.32), 0])
@@ -1725,7 +1728,7 @@ func _og_light_profile(entrance: bool) -> Texture2D:
 		gradient.colors = PackedColorArray([
 			Color(1, 0.99, 0.94, 0.36), Color(1, 0.99, 0.95, 0.44), Color(1, 1, 1, 0.70),
 			Color(1, 1, 1, 0.90), Color(1, 1, 1, 0.90), Color(1, 0.985, 0.935, 0.47),
-			Color(1, 0.97, 0.82, 0.195), Color(0.98, 0.96, 0.90, 0.08), Color(0.98, 0.96, 0.90, 0.08),
+			Color(1, 0.97, 0.82, 0.195), Color(1.0, 0.93, 0.81, 0.105), Color(1.0, 0.93, 0.81, 0.105),
 		])
 	else:
 		gradient.offsets = PackedFloat32Array([0.0, 0.15, 0.245, 0.32, 0.40, 0.455, 0.500, 0.503, 0.508, 0.530, 0.62, 0.80, 1.0])
@@ -1733,9 +1736,9 @@ func _og_light_profile(entrance: bool) -> Texture2D:
 			Color(1, 0.985, 0.92, 0.345), Color(1, 0.985, 0.925, 0.395), Color(1, 0.98, 0.915, 0.240),
 			Color(1, 0.98, 0.89, 0.1335), Color(1, 0.97, 0.885, 0.205),
 			Color(1, 0.97, 0.82, 0.1275), Color(1, 0.94, 0.78, 0.085),
-			Color(0.98, 0.95, 0.86, 0.14), Color(0.98, 0.96, 0.88, 0.21),
-			Color(0.98, 0.96, 0.88, 0.21), Color(0.98, 0.96, 0.88, 0.17),
-			Color(0.98, 0.96, 0.88, 0.14), Color(0.98, 0.96, 0.88, 0.12),
+			Color(1.0, 0.92, 0.79, 0.15), Color(1.0, 0.92, 0.78, 0.22),
+			Color(1.0, 0.92, 0.78, 0.22), Color(1.0, 0.925, 0.79, 0.18),
+			Color(1.0, 0.93, 0.80, 0.15), Color(1.0, 0.93, 0.81, 0.14),
 		])
 
 	# Omni projectors consume a panorama. Put the nadir on local +Z so the
@@ -1762,7 +1765,7 @@ func _og_ceiling_bay(slot: NodePath, diffuser_power: float) -> Node3D:
 		var tile := bay.get_node(slot) as Node3D
 		var fixture := OG_TROFFER_LIT.instantiate() as Node3D
 		fixture.name = "Troffer"
-		fixture.position = Vector3(tile.position.x, 0.002, tile.position.z)
+		fixture.position = Vector3(tile.position.x, 0.0035, tile.position.z)
 		tile.free()
 		bay.add_child(fixture)
 

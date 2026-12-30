@@ -37,23 +37,23 @@ points = PackedVector3Array(-2.24, 0, 1.48, -0.16, 0, 1.48, -2.24, 0, -1, -0.16,
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_wto6m"]
 points = PackedVector3Array(0.16, 1.8, -1.08, 2.24, 1.8, -1.08, 0.16, 1.8, 1.4, 2.24, 1.8, 1.4, 0.16, 3.6, 1.32, 2.24, 3.6, 1.32, 0.16, 3.6, 1.4, 2.24, 3.6, 1.4)
 
-[node name="ModStairwell480" type="Node3D" unique_id=699254672]
+[node name="ModStairwell480" type="Node3D" unique_id=84142978]
 
-[node name="StairwellModel" type="Node3D" parent="." unique_id=1757956539 instance=ExtResource("1_t1fa7")]
+[node name="StairwellModel" type="Node3D" parent="." unique_id=256569957 instance=ExtResource("1_t1fa7")]
 
-[node name="CeilSW" type="Node3D" parent="." unique_id=1008206193 instance=ExtResource("2_mgvcg")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 6.4, 1.2)
+[node name="CeilSW" type="Node3D" parent="." unique_id=1567939377 instance=ExtResource("2_mgvcg")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -1.2, 6.4, 1.2)
 
-[node name="CeilNW" type="Node3D" parent="." unique_id=1199557274 instance=ExtResource("3_qankx")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 6.4, -1.2)
+[node name="CeilNW" type="Node3D" parent="." unique_id=2045935 instance=ExtResource("3_qankx")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -1.2, 6.4, -1.2)
 
-[node name="CeilNE" type="Node3D" parent="." unique_id=1460859287 instance=ExtResource("2_mgvcg")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1.2, 6.4, -1.2)
+[node name="CeilNE" type="Node3D" parent="." unique_id=1737282693 instance=ExtResource("2_mgvcg")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 1.2, 6.4, -1.2)
 
-[node name="CeilSE" type="Node3D" parent="." unique_id=194970608 instance=ExtResource("3_qankx")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 6.4, 1.2)
+[node name="CeilSE" type="Node3D" parent="." unique_id=796593438 instance=ExtResource("3_qankx")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1.2, 6.4, 1.2)
 
-[node name="StairMidLandingFill" type="OmniLight3D" parent="." unique_id=1959241090]
+[node name="StairMidLandingFill" type="OmniLight3D" parent="." unique_id=322869272]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 2.55, 0.25)
 light_color = Color(0.972, 0.968, 0.73, 1)
 light_energy = 0.72
@@ -71,46 +71,46 @@ distance_fade_length = 5.0
 omni_range = 6.4
 omni_attenuation = 1.8
 
-[node name="StairwellCollider" type="StaticBody3D" parent="." unique_id=104932699]
+[node name="StairwellCollider" type="StaticBody3D" parent="." unique_id=430919284]
 
-[node name="WallNorth" type="CollisionShape3D" parent="StairwellCollider" unique_id=503510134]
+[node name="WallNorth" type="CollisionShape3D" parent="StairwellCollider" unique_id=725382744]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, -2.4)
 shape = SubResource("BoxShape3D_vgolv")
 
-[node name="WallWest" type="CollisionShape3D" parent="StairwellCollider" unique_id=1229240056]
+[node name="WallWest" type="CollisionShape3D" parent="StairwellCollider" unique_id=2049690391]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 3.2, 0)
 shape = SubResource("BoxShape3D_po4t6")
 
-[node name="WallEast" type="CollisionShape3D" parent="StairwellCollider" unique_id=1623466386]
+[node name="WallEast" type="CollisionShape3D" parent="StairwellCollider" unique_id=1974040439]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 3.2, 0)
 shape = SubResource("BoxShape3D_j7mo4")
 
-[node name="WallSouthLowerEast" type="CollisionShape3D" parent="StairwellCollider" unique_id=1636127926]
+[node name="WallSouthLowerEast" type="CollisionShape3D" parent="StairwellCollider" unique_id=828605012]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.04, 1.8, 2.4)
 shape = SubResource("BoxShape3D_37rtq")
 
-[node name="WallSouthUpperWest" type="CollisionShape3D" parent="StairwellCollider" unique_id=176888783]
+[node name="WallSouthUpperWest" type="CollisionShape3D" parent="StairwellCollider" unique_id=2024795464]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.04, 4.6, 2.4)
 shape = SubResource("BoxShape3D_lbspm")
 
-[node name="CenterParapet" type="CollisionShape3D" parent="StairwellCollider" unique_id=1941728980]
+[node name="CenterParapet" type="CollisionShape3D" parent="StairwellCollider" unique_id=1824910898]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 0.62)
 shape = SubResource("BoxShape3D_xv8g4")
 
-[node name="LowerEntryFloor" type="CollisionShape3D" parent="StairwellCollider" unique_id=1000215178]
+[node name="LowerEntryFloor" type="CollisionShape3D" parent="StairwellCollider" unique_id=443940085]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, -0.16, 1.98)
 shape = SubResource("BoxShape3D_r5fmg")
 
-[node name="MidLandingFloor" type="CollisionShape3D" parent="StairwellCollider" unique_id=220504591]
+[node name="MidLandingFloor" type="CollisionShape3D" parent="StairwellCollider" unique_id=1287636537]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -1.62)
 shape = SubResource("BoxShape3D_8srpy")
 
-[node name="UpperLandingFloor" type="CollisionShape3D" parent="StairwellCollider" unique_id=1004747450]
+[node name="UpperLandingFloor" type="CollisionShape3D" parent="StairwellCollider" unique_id=1600028573]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 1.8, 1.98)
 shape = SubResource("BoxShape3D_bbrix")
 
-[node name="LowerFlightRamp" type="CollisionShape3D" parent="StairwellCollider" unique_id=1926112655]
+[node name="LowerFlightRamp" type="CollisionShape3D" parent="StairwellCollider" unique_id=1605783904]
 shape = SubResource("ConvexPolygonShape3D_6aqlj")
 
-[node name="UpperFlightRamp" type="CollisionShape3D" parent="StairwellCollider" unique_id=1686654853]
+[node name="UpperFlightRamp" type="CollisionShape3D" parent="StairwellCollider" unique_id=566431559]
 shape = SubResource("ConvexPolygonShape3D_wto6m")
