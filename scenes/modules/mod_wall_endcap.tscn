@@ -5,12 +5,12 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_bhp5t"]
 size = Vector3(0.16, 2.8, 0.32)
 
-[node name="ModWallEndcap" type="Node3D" unique_id=1342757295]
+[node name="ModWallEndcap" type="Node3D" unique_id=1666069806]
 
-[node name="EndcapModel" type="Node3D" parent="." unique_id=1837100300 instance=ExtResource("1_sx2r3")]
+[node name="EndcapModel" type="Node3D" parent="." unique_id=1739730633 instance=ExtResource("1_sx2r3")]
 
-[node name="EndcapCollider" type="StaticBody3D" parent="." unique_id=1002753839]
+[node name="EndcapCollider" type="StaticBody3D" parent="." unique_id=2072210518]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="EndcapCollider" unique_id=1297438307]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="EndcapCollider" unique_id=428124891]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 1.4, 0)
 shape = SubResource("BoxShape3D_bhp5t")

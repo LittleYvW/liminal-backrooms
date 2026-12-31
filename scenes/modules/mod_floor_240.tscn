@@ -5,12 +5,12 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_7tn82"]
 size = Vector3(2.4, 0.32, 2.4)
 
-[node name="ModFloor240" type="Node3D" unique_id=463907745]
+[node name="ModFloor240" type="Node3D" unique_id=1172411214]
 
 [node name="FloorModel" type="Node3D" parent="." unique_id=1179040142 instance=ExtResource("1_8ps8o")]
 
-[node name="FloorCollider" type="StaticBody3D" parent="." unique_id=318632361]
+[node name="FloorCollider" type="StaticBody3D" parent="." unique_id=1958233989]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="FloorCollider" unique_id=78184316]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FloorCollider" unique_id=628297613]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
 shape = SubResource("BoxShape3D_7tn82")

@@ -433,7 +433,7 @@ func _unload_chunk(cc: Vector3i) -> void:
 # Only activates lights that can physically illuminate cells within (or adjacent
 # across open doorways to) the camera's unobstructed 2D sightlines, plus a 360-deg
 # immediate neighborhood bubble and stairwell shafts. Keeps active shadow casters
-# far below the 148-slot atlas limit while eliminating ~80% of occluded-room GPU cost!
+# far below the 88-slot (8x2048) atlas limit while eliminating ~80% of occluded-room GPU cost!
 
 func _is_edge_blocked(gx: int, gz: int, fy: int, is_north: bool) -> bool:
 	var cx: int = floori(float(gx) / float(CHUNK_CELLS))

@@ -807,7 +807,7 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
     mb.add_beveled_baseboard_x(-hl, hl, -ht, -1.0)
     mb.add_box((0, H - TRIM_H * 0.5, ht + TRIM_D * 0.5), (WALL_L, TRIM_H, TRIM_D), "mat_tbar", 0.5)
     mb.add_box((0, H - TRIM_H * 0.5, -ht - TRIM_D * 0.5), (WALL_L, TRIM_H, TRIM_D), "mat_tbar", 0.5)
-    mb.add_box((0, H + 0.295, 0), (WALL_L, 0.54, WALL_T - 0.02), "mat_plenum_black", 1.0)
+    mb.add_box((0, H + 0.27, 0), (WALL_L, 0.58, WALL_T - 0.012), "mat_plenum_black", 1.0)
     mb.add_box((0, -0.11, 0), (WALL_L, 0.20, WALL_T - 0.02), "mat_plenum_black", 1.0)
     mb.finish(col, (0.0, 0.0, 0.0))
 
@@ -820,7 +820,7 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
     mb.add_box((HALF_T * 0.5 + TRIM_D * 0.5, H - TRIM_H * 0.5, ht + TRIM_D * 0.5), (HALF_T + TRIM_D, TRIM_H, TRIM_D), "mat_tbar", 0.5)
     mb.add_box((HALF_T * 0.5 + TRIM_D * 0.5, H - TRIM_H * 0.5, -ht - TRIM_D * 0.5), (HALF_T + TRIM_D, TRIM_H, TRIM_D), "mat_tbar", 0.5)
     mb.add_box((HALF_T + TRIM_D * 0.5, H - TRIM_H * 0.5, 0.0), (TRIM_D, TRIM_H, WALL_T + TRIM_D * 2.0), "mat_tbar", 0.5)
-    mb.add_box((HALF_T * 0.5, H + 0.295, 0.0), (HALF_T - 0.01, 0.54, WALL_T - 0.02), "mat_plenum_black", 1.0)
+    mb.add_box(((HALF_T - 0.008) * 0.5, H + 0.27, 0.0), (HALF_T - 0.008, 0.58, WALL_T - 0.016), "mat_plenum_black", 1.0)
     mb.finish(col, (3.2, 0.0, 0.0))
 
     # 3. wall_corner_seal
@@ -841,6 +841,7 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
     mb.add_box((0, H - TRIM_H * 0.5, -hw - TRIM_D * 0.5), (outer, TRIM_H, TRIM_D), "mat_tbar", 0.5)
     mb.add_box((hw + TRIM_D * 0.5, H - TRIM_H * 0.5, 0), (TRIM_D, TRIM_H, PILLAR_W), "mat_tbar", 0.5)
     mb.add_box((-hw - TRIM_D * 0.5, H - TRIM_H * 0.5, 0), (TRIM_D, TRIM_H, PILLAR_W), "mat_tbar", 0.5)
+    mb.add_box((0, H + 0.27, 0), (PILLAR_W - 0.02, 0.58, PILLAR_W - 0.02), "mat_plenum_black", 1.0)
     mb.finish(col, (6.5, 0.0, 0.0))
 
     # 5. wall_outlet
@@ -970,7 +971,7 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
     mb.add_bumper_rail_x(-hl, hl, -ht, -1.0)
     mb.add_box((0, H - TRIM_H * 0.5, ht + TRIM_D * 0.5), (WALL_L, TRIM_H, TRIM_D), "mat_tbar", 0.5)
     mb.add_box((0, H - TRIM_H * 0.5, -ht - TRIM_D * 0.5), (WALL_L, TRIM_H, TRIM_D), "mat_tbar", 0.5)
-    mb.add_box((0, H + 0.295, 0), (WALL_L, 0.54, WALL_T - 0.02), "mat_plenum_black", 1.0)
+    mb.add_box((0, H + 0.27, 0), (WALL_L, 0.58, WALL_T - 0.012), "mat_plenum_black", 1.0)
     mb.add_box((0, -0.115, 0), (WALL_L, 0.27, WALL_T - 0.012), "mat_plenum_black", 1.0)
     mb.finish(col, (0.0, 0.0, 10.4))
 
@@ -988,7 +989,7 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
     mb.add_bumper_rail_x(-hl, hl, -ht, -1.0)
     mb.add_box((0, H - TRIM_H * 0.5, ht + TRIM_D * 0.5), (WALL_L, TRIM_H, TRIM_D), "mat_tbar", 0.5)
     mb.add_box((0, H - TRIM_H * 0.5, -ht - TRIM_D * 0.5), (WALL_L, TRIM_H, TRIM_D), "mat_tbar", 0.5)
-    mb.add_box((0, H + 0.295, 0), (WALL_L, 0.54, WALL_T - 0.02), "mat_plenum_black", 1.0)
+    mb.add_box((0, H + 0.27, 0), (WALL_L, 0.58, WALL_T - 0.012), "mat_plenum_black", 1.0)
     mb.add_box((0, -0.115, 0), (WALL_L, 0.27, WALL_T - 0.012), "mat_plenum_black", 1.0)
     mb.finish(col, (3.2, 0.0, 10.4))
 
@@ -1014,7 +1015,7 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
     mb.add_box((HALF_T * 0.5 + TRIM_D * 0.5, H - TRIM_H * 0.5, ht + TRIM_D * 0.5), (HALF_T + TRIM_D, TRIM_H, TRIM_D), "mat_tbar", 0.5)
     mb.add_box((HALF_T * 0.5 + TRIM_D * 0.5, H - TRIM_H * 0.5, -ht - TRIM_D * 0.5), (HALF_T + TRIM_D, TRIM_H, TRIM_D), "mat_tbar", 0.5)
     mb.add_box((HALF_T + TRIM_D * 0.5, H - TRIM_H * 0.5, 0.0), (TRIM_D, TRIM_H, WALL_T + TRIM_D * 2.0), "mat_tbar", 0.5)
-    mb.add_box((HALF_T * 0.5, H + 0.295, 0.0), (HALF_T - 0.01, 0.54, WALL_T - 0.02), "mat_plenum_black", 1.0)
+    mb.add_box(((HALF_T - 0.008) * 0.5, H + 0.27, 0.0), (HALF_T - 0.008, 0.58, WALL_T - 0.016), "mat_plenum_black", 1.0)
     mb.add_box((HALF_T * 0.5 - 0.004, -0.115, 0.0), (HALF_T - 0.012, 0.27, WALL_T - 0.012), "mat_plenum_black", 1.0)
     mb.finish(col, (9.4, 0.0, 10.4))
 
@@ -1027,7 +1028,7 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
     mb.add_box((HALF_T * 0.5 + TRIM_D * 0.5, H - TRIM_H * 0.5, ht + TRIM_D * 0.5), (HALF_T + TRIM_D, TRIM_H, TRIM_D), "mat_tbar", 0.5)
     mb.add_box((HALF_T * 0.5 + TRIM_D * 0.5, H - TRIM_H * 0.5, -ht - TRIM_D * 0.5), (HALF_T + TRIM_D, TRIM_H, TRIM_D), "mat_tbar", 0.5)
     mb.add_box((HALF_T + TRIM_D * 0.5, H - TRIM_H * 0.5, 0.0), (TRIM_D, TRIM_H, WALL_T + TRIM_D * 2.0), "mat_tbar", 0.5)
-    mb.add_box((HALF_T * 0.5, H + 0.295, 0.0), (HALF_T - 0.01, 0.54, WALL_T - 0.02), "mat_plenum_black", 1.0)
+    mb.add_box(((HALF_T - 0.008) * 0.5, H + 0.27, 0.0), (HALF_T - 0.008, 0.58, WALL_T - 0.016), "mat_plenum_black", 1.0)
     mb.add_box((HALF_T * 0.5 - 0.004, -0.115, 0.0), (HALF_T - 0.012, 0.27, WALL_T - 0.012), "mat_plenum_black", 1.0)
     mb.finish(col, (10.6, 0.0, 10.4))
 
@@ -1045,7 +1046,7 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
     mb.add_box((0, H - TRIM_H * 0.5, -hw - TRIM_D * 0.5), (outer, TRIM_H, TRIM_D), "mat_tbar", 0.5)
     mb.add_box((hw + TRIM_D * 0.5, H - TRIM_H * 0.5, 0), (TRIM_D, TRIM_H, PILLAR_W), "mat_tbar", 0.5)
     mb.add_box((-hw - TRIM_D * 0.5, H - TRIM_H * 0.5, 0), (TRIM_D, TRIM_H, PILLAR_W), "mat_tbar", 0.5)
-    mb.add_box((0, H + 0.295, 0), (PILLAR_W - 0.02, 0.54, PILLAR_W - 0.02), "mat_plenum_black", 1.0)
+    mb.add_box((0, H + 0.27, 0), (PILLAR_W - 0.02, 0.58, PILLAR_W - 0.02), "mat_plenum_black", 1.0)
     mb.add_box((0, -0.115, 0), (PILLAR_W - 0.016, 0.27, PILLAR_W - 0.016), "mat_plenum_black", 1.0)
     mb.finish(col, (0.0, 0.0, 14.0))
 
@@ -1094,7 +1095,7 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
     mb.add_quad_subdiv((-hl, 0, -ht), (hl, 0, -ht), (hl, 0, ht), (-hl, 0, ht), (0, 0), (u_max, 0), (u_max, u_side), (0, u_side), "mat_wallpaper_arrow", 8, 2)
     mb.add_box((0, H - TRIM_H * 0.5, ht + TRIM_D * 0.5), (WALL_L, TRIM_H, TRIM_D), "mat_tbar", 0.5)
     mb.add_box((0, H - TRIM_H * 0.5, -ht - TRIM_D * 0.5), (WALL_L, TRIM_H, TRIM_D), "mat_tbar", 0.5)
-    mb.add_box((0, H + 0.295, 0), (WALL_L, 0.54, WALL_T - 0.02), "mat_plenum_black", 1.0)
+    mb.add_box((0, H + 0.27, 0), (WALL_L, 0.58, WALL_T - 0.012), "mat_plenum_black", 1.0)
     mb.add_box((0, -0.115, 0), (WALL_L, 0.27, WALL_T - 0.012), "mat_plenum_black", 1.0)
     mb.finish(col, (8.6, 0.0, 14.0))
 
@@ -1126,7 +1127,7 @@ def build_all_modules(col: bpy.types.Collection, mats: dict[str, bpy.types.Mater
         if with_plenum:
             mb_c.add_box((HALF_T * 0.5 + TRIM_D * 0.5, h_c - TRIM_H * 0.5, HALF_T + TRIM_D * 0.5), (HALF_T + TRIM_D, TRIM_H, TRIM_D), "mat_tbar", 0.5)
             mb_c.add_box((HALF_T + TRIM_D * 0.5, h_c - TRIM_H * 0.5, HALF_T * 0.5), (TRIM_D, TRIM_H, HALF_T), "mat_tbar", 0.5)
-            mb_c.add_box((HALF_T * 0.5, h_c + 0.295, HALF_T * 0.5), (HALF_T - 0.005, 0.54, HALF_T - 0.005), "mat_plenum_black", 1.0)
+            mb_c.add_box(((HALF_T - 0.008) * 0.5, h_c + 0.27, (HALF_T - 0.008) * 0.5), (HALF_T - 0.008, 0.58, HALF_T - 0.008), "mat_plenum_black", 1.0)
         else:
             mb_c.add_box((HALF_T * 0.5 + 0.003, h_c + 0.008, HALF_T * 0.5 + 0.003), (HALF_T + 0.006, 0.016, HALF_T + 0.006), "mat_baseboard_pale", 0.8)
         # Solid sub-floor shadow seal bridging y=-0.25..+0.02 inside corner footprint

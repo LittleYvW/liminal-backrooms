@@ -3,14 +3,14 @@
 [ext_resource type="PackedScene" path="res://assets/models/troffer_housing.glb" id="1_608e5"]
 [ext_resource type="PackedScene" path="res://assets/models/troffer_diffuser.glb" id="2_5eefv"]
 
-[node name="ModTrofferOgLit" type="Node3D" unique_id=1945277041]
+[node name="ModTrofferOgLit" type="Node3D" unique_id=80677529]
 
 [node name="TrofferHousing" type="Node3D" parent="." unique_id=77894429 instance=ExtResource("1_608e5")]
 
 [node name="PrismaticDiffuser" type="Node3D" parent="." unique_id=1843780352 instance=ExtResource("2_5eefv")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0115, 0)
 
-[node name="FluorescentMainLight" type="OmniLight3D" parent="." unique_id=5384970]
+[node name="FluorescentMainLight" type="OmniLight3D" parent="." unique_id=1241247365]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.055, 0)
 light_color = Color(0.975, 0.976, 0.74, 1)
 light_energy = 1.98
@@ -21,7 +21,7 @@ light_specular = 0.85
 shadow_enabled = true
 shadow_bias = 0.08
 shadow_normal_bias = 0.95
-shadow_blur = 1.05
+shadow_blur = 1.45
 distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 31.0

@@ -6,14 +6,14 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_2mpgu"]
 size = Vector3(0.16, 2.8, 0.32)
 
-[node name="ModWallOgEndcap" type="Node3D" unique_id=421567957]
+[node name="ModWallOgEndcap" type="Node3D" unique_id=2033107365]
 
-[node name="EndcapModel" type="Node3D" parent="." unique_id=633728083 instance=ExtResource("1_oi8qf")]
+[node name="EndcapModel" type="Node3D" parent="." unique_id=1883905631 instance=ExtResource("1_oi8qf")]
 
 [node name="FloorContactAO" type="Node3D" parent="." unique_id=692734148 instance=ExtResource("2_sswfm")]
 
-[node name="EndcapCollider" type="StaticBody3D" parent="." unique_id=1994140177]
+[node name="EndcapCollider" type="StaticBody3D" parent="." unique_id=593686074]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="EndcapCollider" unique_id=691658163]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="EndcapCollider" unique_id=637773366]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 1.4, 0)
 shape = SubResource("BoxShape3D_2mpgu")

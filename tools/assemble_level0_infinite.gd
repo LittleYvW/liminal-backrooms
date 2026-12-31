@@ -40,12 +40,12 @@ func _init() -> void:
 	# SDFGI strictly disabled: zero cross-wall bleeding & zero horizontal wall probe banding
 	env.sdfgi_enabled = false
 
-	# Full-Res Pixel-Accurate Indirect Lighting (SSIL): rich around-corner yellow bounce, zero cross-wall bleed!
+	# Half-Res High-Quality Bilateral SSIL: restrained local corner bounce, zero cross-wall smoky bleed or alcove crush!
 	env.ssil_enabled = true
-	env.ssil_radius = 5.8
-	env.ssil_intensity = 1.85
-	env.ssil_sharpness = 0.90
-	env.ssil_normal_rejection = 0.94
+	env.ssil_radius = 1.4
+	env.ssil_intensity = 0.70
+	env.ssil_sharpness = 0.98
+	env.ssil_normal_rejection = 1.0
 
 	# Stable Restrained SSAO (works seamlessly alongside view-independent floor AO skirts with ZERO pitch-pop!)
 	env.ssao_enabled = true

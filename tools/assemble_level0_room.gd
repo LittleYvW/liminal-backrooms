@@ -53,12 +53,12 @@ func _init() -> void:
 	# across arbitrary procedural interior partitions; Full-Res SSIL handles exact depth-occluded GI.
 	env.sdfgi_enabled = false
 
-	# Full-Res Pixel-Accurate Indirect Lighting (SSIL: zero wall leaks, zero banding, rich yellow bounce!)
+	# High-Quality Bilateral SSIL: restrained local corner bounce, zero cross-wall smoky bleed or alcove crush!
 	env.ssil_enabled = true
-	env.ssil_radius = 6.0
-	env.ssil_intensity = 2.0
-	env.ssil_sharpness = 0.88
-	env.ssil_normal_rejection = 0.92
+	env.ssil_radius = 1.4
+	env.ssil_intensity = 0.70
+	env.ssil_sharpness = 0.98
+	env.ssil_normal_rejection = 1.0
 
 	# Grounded Crevice Occlusion (paired with Godot 4.8 albedo Multi-Bounce Occlusion)
 	env.ssao_enabled = true

@@ -6,14 +6,14 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_id5fu"]
 size = Vector3(0.16, 2.56, 0.16)
 
-[node name="ModWallOgDroppedCorner16" type="Node3D" unique_id=227778819]
+[node name="ModWallOgDroppedCorner16" type="Node3D" unique_id=1070659129]
 
 [node name="Corner16Model" type="Node3D" parent="." unique_id=282917816 instance=ExtResource("1_uyx0g")]
 
 [node name="FloorContactAO" type="Node3D" parent="." unique_id=539613830 instance=ExtResource("2_tan21")]
 
-[node name="CornerCollider" type="StaticBody3D" parent="." unique_id=541128725]
+[node name="CornerCollider" type="StaticBody3D" parent="." unique_id=1754098046]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CornerCollider" unique_id=2089677043]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CornerCollider" unique_id=1195821569]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 1.28, 0.08)
 shape = SubResource("BoxShape3D_id5fu")

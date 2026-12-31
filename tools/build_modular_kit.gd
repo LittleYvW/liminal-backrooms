@@ -235,9 +235,9 @@ func _pack_troffer_prefab(path: String, root_name: String, variant: String) -> v
 
 		# 1. Primary fluorescent fixture light:
 		#    - Infinite OG maze uses 1 linear SHADOW_CUBE OmniLight3D at Y=-0.055m per troffer:
-		#      * Physical PCSS (light_size=0.30, shadow_blur=1.05) yields crisp, dark photographic
-		#        wall-corner shadow roots (0-15cm) that naturally widen & feather into broad creamy
-		#        fluorescent diagonal penumbras across every doorway, partition & pillar in the world!
+		#      * Physical PCSS (light_size=0.30, shadow_blur=1.45) paired with 8x2048 near shadow slots
+		#        yields smooth, dark photographic wall-corner shadow roots (0-15cm, zero near-contact
+		#        texel staircase) that widen & feather into broad creamy fluorescent diagonal penumbras!
 		#      * Calibrated shadow_bias=0.08 & shadow_normal_bias=0.95 keep grazing walls free of
 		#        radial cube-depth acne rings while tightening floor-corner contact, bridged seamlessly
 		#        by crisp Screen-Space Contact Shadows (length=2, blur=0.30) + FloorContactAO skirts.
@@ -263,7 +263,7 @@ func _pack_troffer_prefab(path: String, root_name: String, variant: String) -> v
 			main_omni.shadow_enabled = true
 			main_omni.shadow_bias = 0.08
 			main_omni.shadow_normal_bias = 0.95
-			main_omni.shadow_blur = 1.05
+			main_omni.shadow_blur = 1.45
 			main_omni.shadow_contact_shadows_allow = true
 			main_omni.shadow_contact_shadows_blur = 0.30
 			main_omni.distance_fade_enabled = true
